@@ -4,7 +4,7 @@ import MainLayout from './layouts/MainLayout';
 
 // Import your created page files here
 import Dashboard from './pages/Dashboard';
-// import Receptionist from './pages/Receptionist';
+import Receptionist from './pages/Receptionist';
 // import Appointments from './pages/Appointments';
 // import Customers from './pages/Customers';
 // import Staff from './pages/Staff';
@@ -23,8 +23,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Dashboard />} />
-          {/* <Route path="receptionist" element={<Receptionist />} />
-          <Route path="appointments" element={<Appointments />} />
+          <Route path="receptionist" element={<Receptionist />} />
+          {/* {<Route path="appointments" element={<Appointments />} />
           <Route path="customers" element={<Customers />} />
           <Route path="staff" element={<Staff />} />
           <Route path="services" element={<Services />} />
