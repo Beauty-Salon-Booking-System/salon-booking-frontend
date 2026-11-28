@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import DesignLogin from './pages/auth/Design-login.jsx'
+import RegisterPage from './pages/auth/Register-page.jsx'
 
 // Import your created page files here
 import Dashboard from './pages/Dashboard';
@@ -22,9 +23,10 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/login" element={<DesignLogin />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Dashboard />} />
-          <Route path="login" element={<DesignLogin />} />
           <Route path="receptionist" element={<Receptionist />} />
           {/* {<Route path="appointments" element={<Appointments />} />
           <Route path="customers" element={<Customers />} />

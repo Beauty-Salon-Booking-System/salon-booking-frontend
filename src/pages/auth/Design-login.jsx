@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 function GoogleIcon() {
   return (
@@ -139,9 +140,9 @@ function DesignLogin() {
 
           <p className="mt-[22px] text-center text-[12.5px] text-[#777873]">
             Don't have an account?{' '}
-            <a className="font-medium text-[#a44f3a] no-underline hover:underline" href="#create-account">
+            <Link className="font-medium text-[#a44f3a] no-underline hover:underline" to="/register">
               Create Account
-            </a>
+            </Link>
           </p>
         </section>
 
