@@ -11,9 +11,9 @@ function Receptionist() {
   return (
     <div className="space-y-6 p-6">
       {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
             Receptionist Desk
           </h1>
           <span className="text-sm text-stone-600">
