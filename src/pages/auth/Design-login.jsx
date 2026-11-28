@@ -1,0 +1,153 @@
+import { useState } from 'react'
+
+function GoogleIcon() {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.87h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.32 2.98-7.35Z" />
+      <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.42l-3.24-2.51c-.9.6-2.05.96-3.38.96-2.6 0-4.81-1.76-5.6-4.12H3.06v2.59A10 10 0 0 0 12 22Z" />
+      <path fill="#FBBC05" d="M6.4 13.91A6 6 0 0 1 6.08 12c0-.66.11-1.31.32-1.91V7.5H3.06A10 10 0 0 0 2 12c0 1.62.39 3.16 1.06 4.5l3.34-2.59Z" />
+      <path fill="#EA4335" d="M12 6.01c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.62 9.62 0 0 0 12 2a10 10 0 0 0-8.94 5.5l3.34 2.59C7.19 7.73 9.4 6.01 12 6.01Z" />
+    </svg>
+  )
+}
+
+function FacebookIcon() {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#1877F2" />
+      <path fill="#fff" d="M13.55 20v-7.05h2.37l.36-2.75h-2.73V8.37c0-.8.22-1.34 1.37-1.34h1.47V4.56a19.7 19.7 0 0 0-2.14-.11c-2.12 0-3.57 1.29-3.57 3.66v2.09H8.3v2.75h2.38V20h2.87Z" />
+    </svg>
+  )
+}
+
+function EyeIcon({ hidden }) {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+      {hidden && <path d="M4 20 20 4" stroke="currentColor" strokeWidth="1.8" />}
+    </svg>
+  )
+}
+
+function DesignLogin() {
+  const [showPassword, setShowPassword] = useState(false)
+
+  return (
+    <main className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_50%_30%,#fff_0%,#fbfaf8_38%,#f5f3ef_100%)] px-3.5 py-6 font-sans text-[#242424] sm:px-5 sm:py-10">
+      <div className="flex w-full max-w-[506px] flex-col items-center">
+        <section
+          className="w-full rounded-[18px] border border-[#dfe0dc] bg-white px-5 py-7 shadow-[0_12px_34px_rgba(55,49,42,0.08)] sm:px-[31px] sm:py-[33px]"
+          aria-labelledby="login-title"
+        >
+          <div className="mb-1.5 font-serif text-[20px] font-bold leading-6 text-[#a4513b]">
+            Belly
+          </div>
+
+          <h1
+            id="login-title"
+            className="mb-2 font-serif text-[27px] font-bold leading-[1.2] tracking-[-1.2px] text-[#202124] sm:text-[29px]"
+          >
+            Welcome back
+          </h1>
+
+          <p className="mb-[22px] text-[14px] leading-[1.55] text-[#686762]">
+            Sign in to manage bookings, schedules, or
+            <br className="hidden sm:block" /> your account
+          </p>
+
+          <form>
+            <label className="mb-1.5 block text-[13px] font-semibold text-[#41413d]" htmlFor="email">
+              Email address
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              className="h-[47px] w-full rounded-lg border border-[#dddcd7] bg-white px-4 text-[14px] text-[#242424] outline-none transition placeholder:text-[#9a9995] focus:border-[#b36851] focus:ring-[3px] focus:ring-[#a95b4520]"
+            />
+
+            <label className="mb-1.5 mt-4 block text-[13px] font-semibold text-[#41413d]" htmlFor="password">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                className="h-[47px] w-full rounded-lg border border-[#dddcd7] bg-white px-4 pr-12 text-[14px] text-[#242424] outline-none transition placeholder:text-[#9a9995] focus:border-[#b36851] focus:ring-[3px] focus:ring-[#a95b4520]"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((current) => !current)}
+                className="absolute right-[10px] top-1/2 grid h-[34px] w-[34px] -translate-y-1/2 place-items-center text-[#777873]"
+              >
+                <EyeIcon hidden={!showPassword} />
+              </button>
+            </div>
+
+            <div className="my-3 flex items-center justify-between text-[12.5px]">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-[#777773]">
+                <input type="checkbox" name="remember" className="peer sr-only" />
+                <span
+                  className="relative h-4 w-4 rounded-[3px] border border-[#aaa9a5] bg-white peer-checked:border-[#2f8f46] peer-checked:before:absolute peer-checked:before:left-[5px] peer-checked:before:top-[1px] peer-checked:before:h-[9px] peer-checked:before:w-[5px] peer-checked:before:rotate-45 peer-checked:before:border-r-2 peer-checked:before:border-b-2 peer-checked:before:border-[#2f8f46] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#2f8f46]"
+                  aria-hidden="true"
+                />
+                <span>Remember me</span>
+              </label>
+              <a className="font-medium text-[#a44f3a] no-underline hover:underline" href="#forgot-password">
+                Forgot password?
+              </a>
+            </div>
+
+            <button
+              type="submit"
+              className="mt-1 h-12 w-full rounded-[7px] bg-[#a75b46] text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(82,44,31,0.12)] transition hover:bg-[#95503d] active:translate-y-px"
+            >
+              Sign in
+            </button>
+          </form>
+
+          <div className="flex h-[43px] items-center text-[12.5px] text-[#777873] before:h-px before:flex-1 before:bg-[#ecece8] after:h-px after:flex-1 after:bg-[#ecece8]">
+            <span className="px-[11px]">or</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-[11px]">
+            <button
+              type="button"
+              className="flex h-[47px] items-center justify-center gap-2 rounded-lg border border-[#dddcd7] bg-white text-[14px] font-semibold text-[#242424] transition hover:border-[#bcbcb6] hover:bg-[#fdfdfc]"
+            >
+              <GoogleIcon />
+              <span>Google</span>
+            </button>
+            <button
+              type="button"
+              className="flex h-[47px] items-center justify-center gap-2 rounded-lg border border-[#dddcd7] bg-white text-[14px] font-semibold text-[#242424] transition hover:border-[#bcbcb6] hover:bg-[#fdfdfc]"
+            >
+              <FacebookIcon />
+              <span>Facebook</span>
+            </button>
+          </div>
+
+          <p className="mt-[22px] text-center text-[12.5px] text-[#777873]">
+            Don't have an account?{' '}
+            <a className="font-medium text-[#a44f3a] no-underline hover:underline" href="#create-account">
+              Create Account
+            </a>
+          </p>
+        </section>
+
+      </div>
+    </main>
+  )
+}
+
+export default DesignLogin
