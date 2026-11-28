@@ -1,20 +1,5 @@
 
 import React, { useState } from "react";
-import "./App.css";
-
-const menuItems = [
-  { icon: "▦", name: "Dashboard" },
-  { icon: "♙", name: "Receptionist" },
-  { icon: "▣", name: "Appointments" },
-  { icon: "♧", name: "Customers" },
-  { icon: "♙", name: "Staff" },
-  { icon: "✂", name: "Services" },
-  { icon: "▤", name: "Packages" },
-  { icon: "▣", name: "Invoices" },
-  { icon: "▧", name: "Payments" },
-  { icon: "▥", name: "Reports" },
-  { icon: "▨", name: "Analytics" },
-];
 
 const appointments = [
   {
@@ -23,7 +8,8 @@ const appointments = [
     service: "Hair Cut & Blow Dry",
     staff: "Jessica",
     status: "Confirmed",
-    avatar: "👩🏻",
+    avatar: "CW",
+    color: "bg-orange-100 text-orange-700",
   },
   {
     time: "11:00 AM",
@@ -31,7 +17,8 @@ const appointments = [
     service: "Hair Coloring",
     staff: "Sophia",
     status: "Confirmed",
-    avatar: "👩🏽",
+    avatar: "SB",
+    color: "bg-amber-100 text-amber-700",
   },
   {
     time: "01:00 PM",
@@ -39,7 +26,8 @@ const appointments = [
     service: "Facial Treatment",
     staff: "Mia",
     status: "Pending",
-    avatar: "👩🏼",
+    avatar: "MD",
+    color: "bg-rose-100 text-rose-700",
   },
   {
     time: "03:30 PM",
@@ -47,21 +35,29 @@ const appointments = [
     service: "Nail Art",
     staff: "Emily",
     status: "Confirmed",
-    avatar: "👩🏻‍🦰",
+    avatar: "EM",
+    color: "bg-stone-200 text-stone-700",
   },
 ];
 
 const services = [
-  { name: "Hair Cut", amount: 320, percent: "+15%", width: 80 },
-  { name: "Hair Coloring", amount: 210, percent: "+10%", width: 60 },
-  { name: "Facial", amount: 180, percent: "+8%", width: 50 },
-  { name: "Nail Art", amount: 150, percent: "+5%", width: 40 },
+  { name: "Hair Cut", amount: 320, percent: "+15%", width: "80%" },
+  { name: "Hair Coloring", amount: 210, percent: "+10%", width: "60%" },
+  { name: "Facial", amount: 180, percent: "+8%", width: "50%" },
+  { name: "Nail Art", amount: 150, percent: "+5%", width: "40%" },
+];
+
+const categories = [
+  { name: "Services", percent: "60%", color: "#895a36" },
+  { name: "Products", percent: "25%", color: "#bd895e" },
+  { name: "Packages", percent: "10%", color: "#725b4d" },
+  { name: "Memberships", percent: "5%", color: "#f3e7e4" },
 ];
 
 function RevenueChart() {
   return (
-    <div className="chart-container">
-      <div className="chart-y-labels">
+    <div className="flex h-[180px] w-full gap-3 pt-3">
+      <div className="flex flex-col justify-between pb-6 text-xs text-gray-500">
         <span>$4K</span>
         <span>$3K</span>
         <span>$2K</span>
@@ -69,16 +65,16 @@ function RevenueChart() {
         <span>$0</span>
       </div>
 
-      <div className="chart-content">
+      <div className="min-w-0 flex-1">
         <svg
           viewBox="0 0 520 190"
+          className="h-[145px] w-full overflow-visible"
           preserveAspectRatio="none"
-          className="revenue-svg"
         >
           <defs>
-            <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#9a6338" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#9a6338" stopOpacity="0" />
+            <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#956037" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#956037" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -89,18 +85,18 @@ function RevenueChart() {
               y1={y}
               x2="520"
               y2={y}
-              stroke="#e9e5e2"
-              strokeDasharray="4 5"
+              stroke="#e5e2df"
+              strokeDasharray="3 5"
             />
           ))}
 
           <path
-            d="M15 132 C45 130, 60 76, 105 78 S155 142, 200 119 S250 49, 295 87 S345 151, 385 61 S455 72, 505 48 L505 160 L15 160 Z"
-            fill="url(#chartFill)"
+            d="M15 132 C45 130 60 76 105 78 S155 142 200 119 S250 49 295 87 S345 151 385 61 S455 72 505 48 L505 160 L15 160 Z"
+            fill="url(#revenueFill)"
           />
 
           <path
-            d="M15 132 C45 130, 60 76, 105 78 S155 142, 200 119 S250 49, 295 87 S345 151, 385 61 S455 72, 505 48"
+            d="M15 132 C45 130 60 76 105 78 S155 142 200 119 S250 49 295 87 S345 151 385 61 S455 72 505 48"
             fill="none"
             stroke="#956037"
             strokeWidth="3"
@@ -127,7 +123,7 @@ function RevenueChart() {
           ))}
         </svg>
 
-        <div className="chart-days">
+        <div className="flex justify-between text-xs text-gray-600">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
             <span key={day}>{day}</span>
           ))}
@@ -137,252 +133,285 @@ function RevenueChart() {
   );
 }
 
-function App() {
-  const [activeMenu, setActiveMenu] = useState("Dashboard");
-  const [period, setPeriod] = useState("This Week");
+function StatCard({ title, amount, description, icon }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4">
+      <div>
+        <p className="text-xs text-gray-600">{title}</p>
+        <h2 className="mt-1 text-xl font-semibold text-gray-900">
+          {amount}
+        </h2>
+        <p className="mt-1 text-[10px] text-[#956037]">{description}</p>
+      </div>
+
+      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f6f3f1] text-lg text-[#956037]">
+        {icon}
+      </div>
+    </div>
+  );
+}
+
+function PanelHeader({ title, value, onChange, options }) {
+  return (
+    <div className="mb-5 flex items-center justify-between gap-2">
+      <h3 className="text-sm font-medium text-gray-800">{title}</h3>
+
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-[11px] text-gray-700 outline-none focus:border-[#956037]"
+      >
+        {options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Appointments() {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="text-sm font-medium text-gray-800">
+          Today's Appointments
+        </h3>
+
+        <button className="text-xs text-[#956037] hover:underline">
+          View All
+        </button>
+      </div>
+
+      <div>
+        {appointments.map((item) => (
+          <div
+            key={item.name}
+            className="grid grid-cols-[60px_32px_minmax(0,1fr)_55px_auto] items-center gap-2 border-b border-gray-100 py-3 last:border-0"
+          >
+            <span className="font-mono text-[10px] text-gray-600">
+              {item.time}
+            </span>
+
+            <div
+              className={`flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-semibold ${item.color}`}
+            >
+              {item.avatar}
+            </div>
+
+            <div className="min-w-0">
+              <h4 className="truncate text-xs font-semibold text-gray-800">
+                {item.name}
+              </h4>
+              <p className="truncate text-[10px] text-gray-500">
+                {item.service}
+              </p>
+            </div>
+
+            <span className="text-right text-[11px] text-gray-600">
+              {item.staff}
+            </span>
+
+            <span
+              className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] ${
+                item.status === "Confirmed"
+                  ? "bg-[#f5eae6] text-[#70513e]"
+                  : "bg-gray-100 text-gray-600"
+              }`}
+            >
+              {item.status}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TopServices({ period, setPeriod }) {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-5">
+      <PanelHeader
+        title="Top Services"
+        value={period}
+        onChange={setPeriod}
+        options={["This Month", "This Week", "This Year"]}
+      />
+
+      <div className="space-y-4">
+        {services.map((service, index) => (
+          <div key={service.name}>
+            <div className="mb-1.5 flex items-center justify-between text-xs">
+              <span className="font-medium text-gray-800">
+                {service.name}
+              </span>
+
+              <div className="flex items-center gap-3">
+                <strong className="text-gray-800">{service.amount}</strong>
+                <span className="text-[10px] text-[#956037]">
+                  {service.percent}
+                </span>
+              </div>
+            </div>
+
+            <div className="h-1.5 overflow-hidden rounded-full bg-[#f3e9e6]">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: service.width,
+                  backgroundColor: [
+                    "#895a36",
+                    "#bd895e",
+                    "#725b4d",
+                    "#d4b6a0",
+                  ][index],
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SalesCategory({ period, setPeriod }) {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-5">
+      <PanelHeader
+        title="Sales by Category"
+        value={period}
+        onChange={setPeriod}
+        options={["This Month", "This Week", "This Year"]}
+      />
+
+      <div className="flex flex-wrap items-center justify-around gap-5 py-1">
+        <div
+          className="relative flex h-[120px] w-[120px] shrink-0 items-center justify-center rounded-full"
+          style={{
+            background:
+              "conic-gradient(#895a36 0% 60%, #bd895e 60% 85%, #725b4d 85% 95%, #f3e7e4 95% 100%)",
+          }}
+        >
+          <div className="flex h-[82px] w-[82px] flex-col items-center justify-center rounded-full bg-white">
+            <strong className="text-sm text-gray-800">$12,590</strong>
+            <span className="text-[10px] text-gray-500">Total Sales</span>
+          </div>
+        </div>
+
+        <div className="min-w-[145px] flex-1 space-y-3">
+          {categories.map((category) => (
+            <div
+              key={category.name}
+              className="flex items-center justify-between gap-3 text-xs"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: category.color }}
+                />
+                <span className="text-gray-600">{category.name}</span>
+              </div>
+
+              <strong className="text-gray-800">{category.percent}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  const [revenuePeriod, setRevenuePeriod] = useState("This Week");
   const [servicePeriod, setServicePeriod] = useState("This Month");
+  const [salesPeriod, setSalesPeriod] = useState("This Month");
 
   return (
-    <div className="dashboard">
+    <div className="min-h-screen bg-[#f5f5f5] p-4 md:p-6 lg:p-8">
+      <div className="mx-auto max-w-[1500px]">
 
-      {/* Sidebar */}
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-logo">B</div>
+        {/* Welcome Header */}
+        <header className="mb-5 flex items-center justify-between">
           <div>
-            <h3>Belle</h3>
-            <p>Salon Studio</p>
-          </div>
-        </div>
-
-        <nav className="sidebar-menu">
-          {menuItems.map((item) => (
-            <button
-              key={item.name}
-              className={`menu-item ${
-                activeMenu === item.name ? "active" : ""
-              }`}
-              onClick={() => setActiveMenu(item.name)}
-            >
-              <span className="menu-icon">{item.icon}</span>
-              {item.name}
-            </button>
-          ))}
-        </nav>
-
-        <div className="sidebar-bottom">
-          <button className="menu-item">
-            <span className="menu-icon">ⓘ</span>
-            Help
-          </button>
-          <button className="menu-item">
-            <span className="menu-icon">⚙</span>
-            Settings
-          </button>
-          <button className="menu-item">
-            <span className="menu-icon">⇥</span>
-            Logout
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="main-content">
-
-        {/* Top Navbar */}
-        <header className="topbar">
-          <div className="search-box">
-            <span>⌕</span>
-            <input type="text" placeholder="Search anything..." />
+            <h1 className="text-xl font-semibold text-gray-900 md:text-2xl">
+              Hello, Admin!
+            </h1>
+            <p className="mt-1 text-xs text-gray-500">
+              Welcome back to Belle Studio
+            </p>
           </div>
 
-          <div className="topbar-right">
-            <button className="notification">♧<i></i></button>
-            <button className="mail-icon">✉</button>
-            <div className="admin-profile">
-              <div className="admin-avatar">👩🏻</div>
-              <div>
-                <h4>Admin</h4>
-                <p>Super Admin</p>
-              </div>
-              <span>⌄</span>
-            </div>
+          <div className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-right">
+            <p className="text-xs font-semibold text-gray-800">
+              Nov 21, 2026
+            </p>
+            <p className="text-[10px] text-gray-500">Saturday</p>
           </div>
         </header>
 
-        {/* Welcome */}
-        <section className="welcome-section">
-          <div>
-            <h1>Hello, Admin!</h1>
-            <p>Welcome back to Belle Studio</p>
-          </div>
-
-          <div className="date-card">
-            <strong>Nov 28, 2026</strong>
-            <span>Saturday</span>
-          </div>
-        </section>
-
         {/* Statistics */}
-        <section className="stats-grid">
-          <div className="stat-card">
-            <div>
-              <p>Today's Revenue</p>
-              <h2>$2,590.00</h2>
-              <small className="positive">+12.5% from yesterday</small>
-            </div>
-            <div className="stat-icon">▣</div>
-          </div>
+        <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Today's Revenue"
+            amount="$2,590.00"
+            description="+12.5% from yesterday"
+            icon="▣"
+          />
 
-          <div className="stat-card">
-            <div>
-              <p>Appointments</p>
-              <h2>24</h2>
-              <small className="positive">+8 new today</small>
-            </div>
-            <div className="stat-icon">▣</div>
-          </div>
+          <StatCard
+            title="Appointments"
+            amount="24"
+            description="+8 new today"
+            icon="▣"
+          />
 
-          <div className="stat-card">
-            <div>
-              <p>Total Customers</p>
-              <h2>1,254</h2>
-              <small className="positive">25 this week</small>
-            </div>
-            <div className="stat-icon">♧</div>
-          </div>
+          <StatCard
+            title="Total Customers"
+            amount="1,254"
+            description="+25 this week"
+            icon="♧"
+          />
 
-          <div className="stat-card">
-            <div>
-              <p>Total Staff</p>
-              <h2>18</h2>
-              <small>Active employees</small>
-            </div>
-            <div className="stat-icon">♙</div>
-          </div>
+          <StatCard
+            title="Total Staff"
+            amount="18"
+            description="Active employees"
+            icon="♙"
+          />
         </section>
 
-        {/* First Row */}
-        <section className="content-grid">
+        {/* Main Dashboard Grid */}
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
           {/* Appointments */}
-          <div className="panel appointments-panel">
-            <div className="panel-header">
-              <h3>Today's Appointments</h3>
-              <button className="view-all">View All</button>
-            </div>
+          <Appointments />
 
-            <div className="appointment-list">
-              {appointments.map((item) => (
-                <div className="appointment-row" key={item.name}>
-                  <span className="appointment-time">{item.time}</span>
-
-                  <div className="customer-avatar">{item.avatar}</div>
-
-                  <div className="appointment-info">
-                    <h4>{item.name}</h4>
-                    <p>{item.service}</p>
-                  </div>
-
-                  <span className="staff-name">{item.staff}</span>
-
-                  <span
-                    className={`status ${
-                      item.status === "Pending" ? "pending" : ""
-                    }`}
-                  >
-                    {item.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Revenue Overview */}
-          <div className="panel revenue-panel">
-            <div className="panel-header">
-              <h3>Revenue Overview</h3>
-              <select
-                value={period}
-                onChange={(e) => setPeriod(e.target.value)}
-              >
-                <option>This Week</option>
-                <option>This Month</option>
-                <option>This Year</option>
-              </select>
-            </div>
+          {/* Revenue */}
+          <div className="rounded-xl border border-gray-200 bg-white p-5">
+            <PanelHeader
+              title="Revenue Overview"
+              value={revenuePeriod}
+              onChange={setRevenuePeriod}
+              options={["This Week", "This Month", "This Year"]}
+            />
 
             <RevenueChart />
           </div>
 
           {/* Top Services */}
-          <div className="panel services-panel">
-            <div className="panel-header">
-              <h3>Top Services</h3>
-              <select
-                value={servicePeriod}
-                onChange={(e) => setServicePeriod(e.target.value)}
-              >
-                <option>This Month</option>
-                <option>This Week</option>
-                <option>This Year</option>
-              </select>
-            </div>
+          <TopServices
+            period={servicePeriod}
+            setPeriod={setServicePeriod}
+          />
 
-            <div className="service-list">
-              {services.map((service, index) => (
-                <div className="service-item" key={service.name}>
-                  <div className="service-info">
-                    <span>{service.name}</span>
-                    <div>
-                      <strong>{service.amount}</strong>
-                      <small>{service.percent}</small>
-                    </div>
-                  </div>
-
-                  <div className="progress-track">
-                    <div
-                      className={`progress-fill fill-${index}`}
-                      style={{ width: `${service.width}%` }}
-                    ></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Sales Category */}
-          <div className="panel sales-panel">
-            <div className="panel-header">
-              <h3>Sales by Category</h3>
-              <select defaultValue="This Month">
-                <option>This Month</option>
-                <option>This Week</option>
-                <option>This Year</option>
-              </select>
-            </div>
-
-            <div className="sales-content">
-              <div className="donut-chart">
-                <div className="donut-center">
-                  <strong>$12,590</strong>
-                  <span>Total Sales</span>
-                </div>
-              </div>
-
-              <div className="sales-legend">
-                <div><i className="legend-one"></i><span>Services</span><strong>60%</strong></div>
-                <div><i className="legend-two"></i><span>Products</span><strong>25%</strong></div>
-                <div><i className="legend-three"></i><span>Packages</span><strong>10%</strong></div>
-                <div><i className="legend-four"></i><span>Memberships</span><strong>5%</strong></div>
-              </div>
-            </div>
-          </div>
+          {/* Sales */}
+          <SalesCategory
+            period={salesPeriod}
+            setPeriod={setSalesPeriod}
+          />
 
         </section>
-      </main>
+      </div>
     </div>
   );
 }
-
-export default App;
