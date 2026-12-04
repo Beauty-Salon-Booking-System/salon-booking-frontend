@@ -19,24 +19,25 @@ function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[#f5f4f2] px-3.5 py-6 font-sans text-[#242424] sm:px-5 sm:py-8">
-      <section
-        className="w-full max-w-[506px] rounded-[17px] border border-[#e8dfd7] bg-white px-5 py-7 sm:px-[31px] sm:py-[31px]"
-        aria-labelledby="register-title"
-      >
-        <div className="mb-1.5 font-serif text-[25px] font-bold leading-7 text-[#a4513b]">
-          Belly
-        </div>
-
-        <h1
-          id="register-title"
-          className="font-serif text-[27px] font-bold leading-[1.2] tracking-[-1.2px] text-[#202124] sm:text-[29px]"
+    <main className="grid min-h-screen place-items-center bg-[#eceae5] px-3.5 py-5 font-sans text-[#242424] sm:px-6 sm:py-8">
+      <div className="grid w-full max-w-[1120px] overflow-hidden rounded-[22px] border border-white/80 bg-white shadow-[0_18px_60px_rgba(74,58,45,0.14)] lg:grid-cols-[57%_43%]">
+        <section
+          className="order-2 flex w-full flex-col justify-center bg-white px-6 py-8 sm:px-12 lg:px-[52px]"
+          aria-labelledby="register-title"
         >
-          Create your account
-        </h1>
-        <p className="mb-[21px] mt-2 text-[14px] leading-[1.5] text-[#77716a]">
-          A little more care starts here.
-        </p>
+          <div className="mb-5 font-serif text-[22px] font-bold leading-6 text-[#a4513b]">
+            Belly
+          </div>
+
+          <h1
+            id="register-title"
+            className="font-serif text-[30px] font-bold leading-[1.15] tracking-[-1.2px] text-[#202124]"
+          >
+            Create your account
+          </h1>
+          <p className="mb-5 mt-2 text-[14px] leading-[1.5] text-[#77716a]">
+            A little more care starts here.
+          </p>
 
         <form onSubmit={(event) => event.preventDefault()}>
           <label className="mb-1.5 block text-[13px] font-medium" htmlFor="full-name">
@@ -166,7 +167,40 @@ function RegisterPage() {
             Sign in
           </Link>
         </p>
-      </section>
+        </section>
+
+        <aside
+          className="relative hidden min-h-[650px] overflow-hidden bg-[#9b8068] lg:order-1 lg:block"
+          aria-label="Salon and self-care feature"
+        >
+          <img
+            src="https://i.pinimg.com/736x/71/5c/37/715c375b898fb8870811e88bf91a2a3e.jpg"
+            alt="Warm, elegant salon interior"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(35,25,18,0.08)_0%,rgba(35,25,18,0.02)_34%,rgba(35,25,18,0.78)_100%)]" />
+
+          <div className="absolute left-0 right-0 top-0 px-9 py-9 text-white">
+            <div className="font-serif text-[26px] font-bold leading-none">Belly</div>
+            <div className="mt-2 text-[8px] font-semibold uppercase tracking-[3px]">Salon &amp; Self-Care</div>
+          </div>
+
+          <div className="absolute bottom-0 left-0 right-0 px-9 pb-8 text-white">
+            <div className="mb-5 text-[10px] font-semibold uppercase tracking-[2.2px]">
+              A little time. All yours.
+            </div>
+            <h2 className="font-serif text-[43px] font-bold leading-[1.02] tracking-[-1.2px]">
+              Good hair.<br />Great company.
+            </h2>
+            <p className="mt-4 max-w-[420px] text-[13px] leading-[1.55] text-white/85">
+              Find your people, book your moment, and make a little space for yourself.
+            </p>
+            <div className="mt-8 flex items-center justify-between border-t border-white/25 pt-4 text-[8px] font-semibold uppercase tracking-[1.8px]">
+              <span>Care. Down to the details.</span>
+            </div>
+          </div>
+        </aside>
+      </div>
     </main>
   )
 }
