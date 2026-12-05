@@ -12,6 +12,7 @@ import Appointment from './pages/dashboard/Appointment.jsx';
 // Auth Pages
 import DesignLogin from './pages/auth/Design-login.jsx';
 import RegisterPage from './pages/auth/Register-page.jsx';
+import Package from './pages/dashboard/Package.jsx';
 
 export default function App() {
   return (
@@ -39,7 +40,7 @@ export default function App() {
           <Route path="customers" element={<h1>Customers Page</h1>} />
           <Route path="staff" element={<h1>Staff Page</h1>} />
           <Route path="services" element={<h1>Services Page</h1>} />
-          <Route path="packages" element={<h1>Packages Page</h1>} />
+          <Route path="Package" element={<Package/>} />
           <Route path="invoices" element={<h1>Invoices Page</h1>} />
           <Route path="payments" element={<h1>Payments Page</h1>} />
           <Route path="reports" element={<h1>Reports Page</h1>} />
