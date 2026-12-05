@@ -8,6 +8,7 @@ import MainLayout from './layouts/MainLayout';
 import Dashboard from './pages/dashboard/Dashboard.jsx';
 import Receptionist from './pages/dashboard/Receptionist.jsx';
 import Appointment from './pages/dashboard/Appointment.jsx';
+import Customers from './pages/dashboard/Customers.jsx';
 
 // Auth Pages
 import DesignLogin from './pages/auth/Design-login.jsx';
@@ -34,9 +35,12 @@ export default function App() {
           {/* Receptionist */}
           <Route path="Receptionist" element={<Receptionist />} />
 
+          {/* Customers */}
+          <Route path="Customers" element={<Customers/>}/>
+
           {/* Other Pages - Temporary */}
           <Route path="Appointment" element={<Appointment />} />
-          <Route path="customers" element={<h1>Customers Page</h1>} />
+          
           <Route path="staff" element={<h1>Staff Page</h1>} />
           <Route path="services" element={<h1>Services Page</h1>} />
           <Route path="packages" element={<h1>Packages Page</h1>} />
