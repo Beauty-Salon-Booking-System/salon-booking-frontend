@@ -1,32 +1,24 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import {
-  FiGrid,
-  FiHeadphones,
-  FiCalendar,
-  FiUsers,
-  FiBriefcase,
-  FiScissors,
-  FiPackage,
-  FiFileText,
-  FiCreditCard,
-  FiBarChart2,
-  FiTrendingUp,
-  FiHelpCircle,
-  FiSettings,
-  FiLogOut,
-} from 'react-icons/fi';
+import { Navigate, NavLink } from 'react-router-dom';
+import { FiGrid, FiHeadphones, FiCalendar, FiUsers, FiBriefcase, FiScissors, FiPackage, FiFileText, FiCreditCard, FiBarChart2, FiTrendingUp, FiHelpCircle, FiSettings, FiLogOut,} from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
+
 
 export default function Sidebar() {
+  const Navigate = useNavigate();
+  const handleLogout = () => {
+    Navigate ('/login')
+  }
+
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-      isActive
+    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium no-underline transition-colors ${
+      isActive 
         ? 'bg-[#F3E8E0] text-[#8E6244]'
         : 'text-[#6E6259] hover:bg-[#F7F3F0] hover:text-[#2C2520]'
     }`;
 
   return (
-    <aside className="w-64 bg-[#FDFCFB] border-r border-[#EBE5DF] flex flex-col justify-between shrink-0">
+    <aside className="sticky top-0 h-screen w-64 bg-[#FDFCFB] border-r border-[#EBE5DF] flex flex-col justify-between shrink-0 overflow-y-auto">
       <div>
         {/* Brand Logo */}
         <div className="h-20 px-6 flex items-center gap-3">
@@ -41,17 +33,17 @@ export default function Sidebar() {
 
         {/* Main Navigation - Direct Links */}
         <nav className="px-4 mt-2 space-y-1">
-          <NavLink to="/" end className={linkClass}>
+          <NavLink to="/Dashboard" end className={linkClass}>
             <FiGrid className="w-4 h-4" />
             <span>Dashboard</span>
           </NavLink>
 
-          <NavLink to="/receptionist" className={linkClass}>
+          <NavLink to="/Dashboard/Receptionist" className={linkClass}>
             <FiHeadphones className="w-4 h-4" />
             <span>Receptionist</span>
           </NavLink>
 
-          <NavLink to="/appointments" className={linkClass}>
+          <NavLink to="/Dashboard/Appointment" className={linkClass}>
             <FiCalendar className="w-4 h-4" />
             <span>Appointments</span>
           </NavLink>
@@ -99,7 +91,7 @@ export default function Sidebar() {
       </div>
 
       {/* Bottom Navigation - Direct Links */}
-      <div className="p-4 border-t border-[#EBE5DF] space-y-1">
+      <div className="p-4 border-t border-[#EBE5DF] space-y-1 mt-10">
         <NavLink to="/help" className={linkClass}>
           <FiHelpCircle className="w-4 h-4" />
           <span>Help</span>
@@ -111,7 +103,7 @@ export default function Sidebar() {
         </NavLink>
 
         <button
-          onClick={() => console.log('Logout clicked')}
+          onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#6E6259] hover:bg-[#F7F3F0] hover:text-[#2C2520] transition-colors"
         >
           <FiLogOut className="w-4 h-4" />

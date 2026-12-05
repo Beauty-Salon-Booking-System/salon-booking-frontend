@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+
+
 
 function GoogleIcon() {
   return (
@@ -33,6 +36,11 @@ function EyeIcon({ hidden }) {
 
 function DesignLogin() {
   const [showPassword, setShowPassword] = useState(false)
+  const Navigate = useNavigate();
+
+  const handleSignIn = () => {
+    Navigate('/Dashboard')
+  }
 
   return (
     <main className="grid min-h-screen place-items-center bg-[#eceae5] px-3.5 py-5 font-sans text-[#242424] sm:px-6 sm:py-8">
@@ -109,6 +117,7 @@ function DesignLogin() {
             </div>
 
             <button
+              onClick={handleSignIn}
               type="submit"
               className="mt-1 h-12 w-full rounded-[7px] bg-[#a75b46] text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(82,44,31,0.12)] transition hover:bg-[#95503d] active:translate-y-px"
             >
