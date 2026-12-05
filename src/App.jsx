@@ -1,45 +1,54 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import MainLayout from './layouts/MainLayout';
-import DesignLogin from './pages/auth/Design-login.jsx'
-import RegisterPage from './pages/auth/Register-page.jsx'
 
-// Import your created page files here
-import Dashboard from './pages/Dashboard';
-import Receptionist from './pages/Receptionist';
-// import Appointments from './pages/Appointments';
-// import Customers from './pages/Customers';
-// import Staff from './pages/Staff';
-// import Services from './pages/Services';
-// import Packages from './pages/Packages';
-// import Invoices from './pages/Invoices';
-// import Payments from './pages/Payments';
-// import Reports from './pages/Reports';
-// import Analytics from './pages/Analytics';
-// import Help from './pages/Help';
-// import Settings from './pages/Settings';
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+
+import MainLayout from './layouts/MainLayout';
+
+// Main Pages
+import Dashboard from './pages/dashboard/Dashboard.jsx';
+import Receptionist from './pages/dashboard/Receptionist.jsx';
+import Appointment from './pages/dashboard/Appointment.jsx';
+
+// Auth Pages
+import DesignLogin from './pages/auth/Design-login.jsx';
+import RegisterPage from './pages/auth/Register-page.jsx';
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+
+        {/* Default Page */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
+
+        {/* Authentication Routes */}
         <Route path="/login" element={<DesignLogin />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/" element={<MainLayout />}>
+
+        {/* Dashboard Layout */}
+        <Route path="/dashboard" element={<MainLayout />}>
+
+          {/* Dashboard */}
           <Route index element={<Dashboard />} />
-          <Route path="receptionist" element={<Receptionist />} />
-          {/* {<Route path="appointments" element={<Appointments />} />
-          <Route path="customers" element={<Customers />} />
-          <Route path="staff" element={<Staff />} />
-          <Route path="services" element={<Services />} />
-          <Route path="packages" element={<Packages />} />
-          <Route path="invoices" element={<Invoices />} />
-          <Route path="payments" element={<Payments />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="help" element={<Help />} />
-          <Route path="settings" element={<Settings />} /> */}
+
+          {/* Receptionist */}
+          <Route path="Receptionist" element={<Receptionist />} />
+
+          {/* Other Pages - Temporary */}
+          <Route path="Appointment" element={<Appointment />} />
+          <Route path="customers" element={<h1>Customers Page</h1>} />
+          <Route path="staff" element={<h1>Staff Page</h1>} />
+          <Route path="services" element={<h1>Services Page</h1>} />
+          <Route path="packages" element={<h1>Packages Page</h1>} />
+          <Route path="invoices" element={<h1>Invoices Page</h1>} />
+          <Route path="payments" element={<h1>Payments Page</h1>} />
+          <Route path="reports" element={<h1>Reports Page</h1>} />
+          <Route path="analytics" element={<h1>Analytics Page</h1>} />
+          <Route path="help" element={<h1>Help Page</h1>} />
+          <Route path="settings" element={<h1>Settings Page</h1>} />
+
         </Route>
+
       </Routes>
     </BrowserRouter>
   );
