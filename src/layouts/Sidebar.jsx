@@ -48,7 +48,7 @@ export default function Sidebar() {
             <span>Appointments</span>
           </NavLink>
 
-          <NavLink to="/customers" className={linkClass}>
+          <NavLink to="/Dashboard/Customers" className={linkClass}>
             <FiUsers className="w-4 h-4" />
             <span>Customers</span>
           </NavLink>
