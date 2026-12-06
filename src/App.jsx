@@ -9,7 +9,7 @@ import Dashboard from './pages/dashboard/Dashboard.jsx';
 import Receptionist from './pages/dashboard/Receptionist.jsx';
 import Appointment from './pages/dashboard/Appointment.jsx';
 import Customers from './pages/dashboard/Customers.jsx';
-import Staff from './pages/dashboard/Staff.jsx';
+import StaffPage from './pages/dashboard/StaffPage.jsx';
 // Auth Pages
 import DesignLogin from './pages/auth/Design-login.jsx';
 import RegisterPage from './pages/auth/Register-page.jsx';
