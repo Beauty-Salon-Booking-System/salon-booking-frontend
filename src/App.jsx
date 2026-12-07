@@ -14,6 +14,7 @@ import Staff from './pages/dashboard/Staff.jsx';
 import DesignLogin from './pages/auth/Design-login.jsx';
 import RegisterPage from './pages/auth/Register-page.jsx';
 import Package from './pages/dashboard/Package.jsx';
+import Payment from './pages/dashboard/Payment.jsx';
 
 export default function App() {
   return (
@@ -46,7 +47,7 @@ export default function App() {
           <Route path="services" element={<h1>Services Page</h1>} />
           <Route path="Package" element={<Package/>} />
           <Route path="invoices" element={<h1>Invoices Page</h1>} />
-          <Route path="payments" element={<h1>Payments Page</h1>} />
+          <Route path="Payment" element={<Payment/>} />
           <Route path="reports" element={<h1>Reports Page</h1>} />
           <Route path="analytics" element={<h1>Analytics Page</h1>} />
           <Route path="help" element={<h1>Help Page</h1>} />
