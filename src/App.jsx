@@ -42,7 +42,7 @@ export default function App() {
           {/* Other Pages - Temporary */}
           <Route path="Appointment" element={<Appointment />} />
           
-          <Route path="staff" element={<h1>Staff Page</h1>} />
+          <Route path="Staff" element={<Staff/>} />
           <Route path="services" element={<h1>Services Page</h1>} />
           <Route path="Package" element={<Package/>} />
           <Route path="invoices" element={<h1>Invoices Page</h1>} />

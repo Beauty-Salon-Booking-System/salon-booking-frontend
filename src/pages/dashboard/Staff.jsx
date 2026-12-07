@@ -46,9 +46,9 @@ export default function StaffPage() {
   return (
     <div className="min-h-screen bg-[#F5F5F5] px-5 py-6 font-sans text-neutral-900">
       {/* Header */}
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Staff</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-stone-900">Staff</h1>
           <p className="mt-1 text-sm text-neutral-700">
             18 active stylists, estheticians, and studio coordinators
           </p>
