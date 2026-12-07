@@ -53,7 +53,7 @@ export default function Sidebar() {
             <span>Customers</span>
           </NavLink>
 
-          <NavLink to="/staff" className={linkClass}>
+          <NavLink to="/Dashboard/Staff" className={linkClass}>
             <FiBriefcase className="w-4 h-4" />
             <span>Staff</span>
           </NavLink>
