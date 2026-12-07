@@ -25,10 +25,10 @@ function Package() {
                 <div>
                     <p className='font-medium text-2xl px-2 py-2'>Bridal Glow Suit</p>
                     <p className=''>Hair trial, wedding-day styling, facial treatment, and gel manicure.</p><br />
-                    <hr className='pt-2 pb-2' />
+                    <hr className='pt-2 pb-2 text-gray-300' />
                 </div>
-                <div className='flex justify-between'>
-                    <p>4 sessions</p>
+                <div className='flex justify-between '>
+                    <p className='text-gray-500'>4 sessions</p>
                     <p className='font-medium'>$380.00</p>
                 </div>
             </div>
@@ -40,10 +40,10 @@ function Package() {
                 <div>
                     <p className='font-medium text-2xl px-2 py-2'>Bridal Glow Suit</p>
                     <p className=''>Hair trial, wedding-day styling, facial treatment, and gel manicure.</p><br />
-                    <hr className='pt-2 pb-2' />
+                    <hr className='pt-2 pb-2 text-gray-300' />
                 </div>
-                <div className='flex justify-between'>
-                    <p>4 sessions</p>
+                <div className='flex justify-between '>
+                    <p className='text-gray-500'>4 sessions</p>
                     <p className='font-medium'>$380.00</p>
                 </div>
             </div>
@@ -55,13 +55,14 @@ function Package() {
                 <div>
                     <p className='font-medium text-2xl px-2 py-2'>Bridal Glow Suit</p>
                     <p className=''>Hair trial, wedding-day styling, facial treatment, and gel manicure.</p><br />
-                    <hr className='pt-2 pb-2' />
+                    <hr className='pt-2 pb-2 text-gray-300' />
                 </div>
-                <div className='flex justify-between'>
-                    <p>4 sessions</p>
+                <div className='flex justify-between '>
+                    <p className='text-gray-500'>4 sessions</p>
                     <p className='font-medium'>$380.00</p>
                 </div>
             </div>
+            
         </div>
     </div>
   )

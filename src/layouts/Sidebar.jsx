@@ -73,7 +73,7 @@ export default function Sidebar() {
             <span>Invoices</span>
           </NavLink>
 
-          <NavLink to="/payments" className={linkClass}>
+          <NavLink to="/Dashboard/Payment" className={linkClass}>
             <FiCreditCard className="w-4 h-4" />
             <span>Payments</span>
           </NavLink>
