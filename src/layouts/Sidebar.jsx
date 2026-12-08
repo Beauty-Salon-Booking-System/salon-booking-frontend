@@ -94,13 +94,13 @@ export default function Sidebar({ isOpen = false, onClose }) {
               <span>Appointments</span>
             </NavLink>
 
-            <NavLink to="/dashboard/customers" className={linkClass}>
+            <NavLink to="/dashboard/customers" className={linkClass} onClick={handleLinkClick}>
+              <FiUsers className="w-4 h-4 shrink-0" />
               <span>Customers</span>
-              <FiUsers className="w-4 h-4" />
             </NavLink>
 
-            <NavLink to="/dashboard/invoices" className={linkClass}>
-              <FiFileText className="w-4 h-4" />
+            <NavLink to="/dashboard/Invoices" className={linkClass} onClick={handleLinkClick}>
+              <FiFileText className="w-4 h-4 shrink-0" />
               <span>Invoices</span>
             </NavLink>
 
@@ -119,7 +119,6 @@ export default function Sidebar({ isOpen = false, onClose }) {
               <span>Packages</span>
             </NavLink>
 
-            
             <NavLink to="/Dashboard/Payment" className={linkClass} onClick={handleLinkClick}>
               <FiCreditCard className="w-4 h-4 shrink-0" />
               <span>Payments</span>
@@ -149,76 +148,6 @@ export default function Sidebar({ isOpen = false, onClose }) {
             <span>Settings</span>
           </NavLink>
 
-<<<<<<< HEAD
-          <NavLink to="/Dashboard/Appointment" className={linkClass}>
-            <FiCalendar className="w-4 h-4" />
-            <span>Appointments</span>
-          </NavLink>
-
-          <NavLink to="/Dashboard/Customers" className={linkClass}>
-            <FiUsers className="w-4 h-4" />
-            <span>Customers</span>
-          </NavLink>
-
-          <NavLink to="/staff" className={linkClass}>
-            <FiBriefcase className="w-4 h-4" />
-            <span>Staff</span>
-          </NavLink>
-
-          <NavLink to="/services" className={linkClass}>
-            <FiScissors className="w-4 h-4" />
-            <span>Services</span>
-          </NavLink>
-
-          <NavLink to="/Dashboard/Package" className={linkClass}>
-            <FiPackage className="w-4 h-4" />
-            <span>Packages</span>
-          </NavLink>
-
-          <NavLink to="/Dashboard/Invoice" className={linkClass}>
-            <FiFileText className="w-4 h-4" />
-            <span>Invoices</span>
-          </NavLink>
-
-          <NavLink to="/payments" className={linkClass}>
-            <FiCreditCard className="w-4 h-4" />
-            <span>Payments</span>
-          </NavLink>
-
-          <NavLink to="/reports" className={linkClass}>
-            <FiBarChart2 className="w-4 h-4" />
-            <span>Reports</span>
-          </NavLink>
-
-          <NavLink to="/analytics" className={linkClass}>
-            <FiTrendingUp className="w-4 h-4" />
-            <span>Analytics</span>
-          </NavLink>
-        </nav>
-      </div>
-
-      {/* Bottom Navigation - Direct Links */}
-      <div className="p-4 border-t border-[#EBE5DF] space-y-1 mt-10">
-        <NavLink to="/help" className={linkClass}>
-          <FiHelpCircle className="w-4 h-4" />
-          <span>Help</span>
-        </NavLink>
-
-        <NavLink to="/settings" className={linkClass}>
-          <FiSettings className="w-4 h-4" />
-          <span>Settings</span>
-        </NavLink>
-
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#6E6259] hover:bg-[#F7F3F0] hover:text-[#2C2520] transition-colors"
-        >
-          <FiLogOut className="w-4 h-4" />
-          <span>Logout</span>
-        </button>
-      </div>
-    </aside>
-=======
           <button
             type="button"
             onClick={handleLogout}
@@ -230,6 +159,5 @@ export default function Sidebar({ isOpen = false, onClose }) {
         </div>
       </aside>
     </>
->>>>>>> c9e79589bc4f998067bde16ca6f3453d9b08fb45
   );
 }
