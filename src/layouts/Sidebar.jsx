@@ -68,7 +68,7 @@ export default function Sidebar() {
             <span>Packages</span>
           </NavLink>
 
-          <NavLink to="/invoices" className={linkClass}>
+          <NavLink to="/Dashboard/Invoice" className={linkClass}>
             <FiFileText className="w-4 h-4" />
             <span>Invoices</span>
           </NavLink>
