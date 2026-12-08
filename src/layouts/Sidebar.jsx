@@ -94,9 +94,14 @@ export default function Sidebar({ isOpen = false, onClose }) {
               <span>Appointments</span>
             </NavLink>
 
-            <NavLink to="/Dashboard/Customers" className={linkClass} onClick={handleLinkClick}>
-              <FiUsers className="w-4 h-4 shrink-0" />
+            <NavLink to="/dashboard/customers" className={linkClass}>
               <span>Customers</span>
+              <FiUsers className="w-4 h-4" />
+            </NavLink>
+
+            <NavLink to="/dashboard/invoices" className={linkClass}>
+              <FiFileText className="w-4 h-4" />
+              <span>Invoices</span>
             </NavLink>
 
             <NavLink to="/Dashboard/Staff" className={linkClass} onClick={handleLinkClick}>
@@ -114,11 +119,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
               <span>Packages</span>
             </NavLink>
 
-            <NavLink to="/invoices" className={linkClass} onClick={handleLinkClick}>
-              <FiFileText className="w-4 h-4 shrink-0" />
-              <span>Invoices</span>
-            </NavLink>
-
+            
             <NavLink to="/Dashboard/Payment" className={linkClass} onClick={handleLinkClick}>
               <FiCreditCard className="w-4 h-4 shrink-0" />
               <span>Payments</span>
