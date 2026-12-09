@@ -16,6 +16,9 @@ import RegisterPage from './pages/auth/Register-page.jsx';
 import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
 
+//
+import Staff from './pages/dashboard/Staff.jsx';
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -43,7 +46,7 @@ export default function App() {
           {/* Other Pages - Temporary */}
           <Route path="Appointment" element={<Appointment />} />
           
-          <Route path="staff" element={<h1>Staff Page</h1>} />
+          <Route path="Staff" element={<Staff/>} />
           <Route path="services" element={<h1>Services Page</h1>} />
           <Route path="Package" element={<Package/>} />
           <Route path="Invoices" element={<Invoices/>} />
