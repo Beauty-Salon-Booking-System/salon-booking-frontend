@@ -104,7 +104,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
               <span>Invoices</span>
             </NavLink>
 
-            <NavLink to="/Dashboard/Staff" className={linkClass} onClick={handleLinkClick}>
+            <NavLink to="/dashboard/Staff" className={linkClass} onClick={handleLinkClick}>
               <FiBriefcase className="w-4 h-4 shrink-0" />
               <span>Staff</span>
             </NavLink>

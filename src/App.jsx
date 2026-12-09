@@ -9,7 +9,7 @@ import Dashboard from './pages/dashboard/Dashboard.jsx';
 import Receptionist from './pages/dashboard/Receptionist.jsx';
 import Appointment from './pages/dashboard/Appointment.jsx';
 import Customers from './pages/dashboard/Customers.jsx';
-import StaffPage from './pages/dashboard/StaffPage.jsx';
+
 // Auth Pages
 import DesignLogin from './pages/auth/Design-login.jsx';
 import RegisterPage from './pages/auth/Register-page.jsx';
@@ -17,7 +17,9 @@ import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
 import Payment from './pages/dashboard/Payment.jsx';
 
+import Staff from './pages/dashboard/Staff.jsx'
 //
+
 
 export default function App() {
   return (
@@ -42,8 +44,7 @@ export default function App() {
 
           {/* Customers */}
           <Route path="Customers" element={<Customers/>}/>
-          {/* StaffPage */}
-          <Route path= "StaffPage" element = {<StaffPage/>} />
+       
 
           {/* Other Pages - Temporary */}
           <Route path="Appointment" element={<Appointment />} />
