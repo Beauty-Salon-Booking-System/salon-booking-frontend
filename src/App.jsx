@@ -17,7 +17,6 @@ import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
 
 //
-import Staff from './pages/dashboard/Staff.jsx';
 
 export default function App() {
   return (
