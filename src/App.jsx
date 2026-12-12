@@ -1,6 +1,5 @@
-
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 import MainLayout from './layouts/MainLayout';
 
@@ -9,54 +8,67 @@ import Dashboard from './pages/dashboard/Dashboard.jsx';
 import Receptionist from './pages/dashboard/Receptionist.jsx';
 import Appointment from './pages/dashboard/Appointment.jsx';
 import Customers from './pages/dashboard/Customers.jsx';
-
-// Auth Pages
-import DesignLogin from './pages/auth/Design-login.jsx';
-import RegisterPage from './pages/auth/Register-page.jsx';
+import Staff from './pages/dashboard/Staff.jsx';
 import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
 import Payment from './pages/dashboard/Payment.jsx';
 
+// Auth Pages
+import DesignLogin from './pages/auth/Design-login.jsx';
+import RegisterPage from './pages/auth/Register-page.jsx';
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <Routes>
+      {/* Default Page */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
 
-        {/* Default Page */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
+      {/* Authentication Routes */}
+      <Route path="/login" element={<DesignLogin />} />
+      <Route path="/register" element={<RegisterPage />} />
 
-        {/* Authentication Routes */}
-        <Route path="/login" element={<DesignLogin />} />
-        <Route path="/register" element={<RegisterPage />} />
+      {/* Dashboard Layout */}
+      <Route path="/dashboard" element={<MainLayout />}>
+        {/* Dashboard */}
+        <Route index element={<Dashboard />} />
+        <Route path="Dashboard" element={<Dashboard />} />
 
-        {/* Dashboard Layout */}
-        <Route path="/dashboard" element={<MainLayout />}>
+        {/* Receptionist */}
+        <Route path="Receptionist" element={<Receptionist />} />
 
-          {/* Dashboard */}
-          <Route index element={<Dashboard />} />
+        {/* Appointments */}
+        <Route path="Appointment" element={<Appointment />} />
 
-          {/* Receptionist */}
-          <Route path="Receptionist" element={<Receptionist />} />
+        {/* Customers */}
+        <Route path="Customers" element={<Customers />} />
+        <Route path="customers" element={<Customers />} />
 
-          {/* Customers */}
-          <Route path="Customers" element={<Customers/>}/>
+        {/* Staff */}
+        <Route path="Staff" element={<Staff />} />
 
-          {/* Other Pages - Temporary */}
-          <Route path="Appointment" element={<Appointment />} />
-          
-          <Route path="staff" element={<h1>Staff Page</h1>} />
-          <Route path="services" element={<h1>Services Page</h1>} />
-          <Route path="Package" element={<Package/>} />
-          <Route path="Invoices" element={<Invoices/>} />
-          <Route path="Payment" element={<Payment/>} />
-          <Route path="reports" element={<h1>Reports Page</h1>} />
-          <Route path="analytics" element={<h1>Analytics Page</h1>} />
-          <Route path="help" element={<h1>Help Page</h1>} />
-          <Route path="settings" element={<h1>Settings Page</h1>} />
+        {/* Services */}
+        <Route path="services" element={<h1>Services Page</h1>} />
 
-        </Route>
+        {/* Packages */}
+        <Route path="Package" element={<Package />} />
 
-      </Routes>
-    </BrowserRouter>
+        {/* Invoices */}
+        <Route path="Invoices" element={<Invoices />} />
+
+        {/* Payments */}
+        <Route path="Payment" element={<Payment />} />
+
+        {/* Reports & Analytics */}
+        <Route path="reports" element={<h1>Reports Page</h1>} />
+        <Route path="analytics" element={<h1>Analytics Page</h1>} />
+
+        {/* Help & Settings */}
+        <Route path="help" element={<h1>Help Page</h1>} />
+        <Route path="settings" element={<h1>Settings Page</h1>} />
+      </Route>
+
+      {/* Fallback Route */}
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
   );
 }

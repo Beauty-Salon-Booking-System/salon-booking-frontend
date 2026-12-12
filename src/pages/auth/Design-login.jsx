@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
-
-
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 
 function GoogleIcon() {
   return (
@@ -35,11 +33,36 @@ function EyeIcon({ hidden }) {
 }
 
 function DesignLogin() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const Navigate = useNavigate();
+  const [errorMsg, setErrorMsg] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSignIn = () => {
-    Navigate('/Dashboard')
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const redirectTo = location.state?.from?.pathname || '/dashboard'
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setErrorMsg('')
+    setSubmitting(true)
+
+    try {
+      await login({ email, password, remember })
+      navigate(redirectTo, { replace: true })
+    } catch (err) {
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Invalid email or password. Please try again.'
+      setErrorMsg(message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -50,7 +73,7 @@ function DesignLogin() {
           aria-labelledby="login-title"
         >
           <div className="mb-7 font-serif text-[22px] font-bold leading-6 text-[#a4513b]">
-            Belly
+            Belle
           </div>
 
           <h1
@@ -64,7 +87,16 @@ function DesignLogin() {
             Sign in to manage bookings, schedules, or your account
           </p>
 
-          <form onSubmit={(event) => event.preventDefault()}>
+          {errorMsg && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700"
+            >
+              {errorMsg}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit}>
             <label className="mb-1.5 block text-[13px] font-semibold text-[#41413d]" htmlFor="email">
               Email address
             </label>
@@ -74,6 +106,8 @@ function DesignLogin() {
               type="email"
               required
               autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               className="h-[47px] w-full rounded-lg border border-[#dddcd7] bg-white px-4 text-[14px] text-[#242424] outline-none transition placeholder:text-[#9a9995] focus:border-[#b36851] focus:ring-[3px] focus:ring-[#a95b4520]"
             />
@@ -88,6 +122,8 @@ function DesignLogin() {
                 type={showPassword ? 'text' : 'password'}
                 required
                 autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
                 className="h-[47px] w-full rounded-lg border border-[#dddcd7] bg-white px-4 pr-12 text-[14px] text-[#242424] outline-none transition placeholder:text-[#9a9995] focus:border-[#b36851] focus:ring-[3px] focus:ring-[#a95b4520]"
               />
@@ -104,7 +140,13 @@ function DesignLogin() {
 
             <div className="my-3 flex items-center justify-between text-[12.5px]">
               <label className="inline-flex cursor-pointer items-center gap-2 text-[#777773]">
-                <input type="checkbox" name="remember" className="peer sr-only" />
+                <input
+                  type="checkbox"
+                  name="remember"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="peer sr-only"
+                />
                 <span
                   className="relative h-4 w-4 rounded-[3px] border border-[#aaa9a5] bg-white peer-checked:border-[#2f8f46] peer-checked:before:absolute peer-checked:before:left-[5px] peer-checked:before:top-[1px] peer-checked:before:h-[9px] peer-checked:before:w-[5px] peer-checked:before:rotate-45 peer-checked:before:border-r-2 peer-checked:before:border-b-2 peer-checked:before:border-[#2f8f46] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#2f8f46]"
                   aria-hidden="true"
@@ -117,11 +159,11 @@ function DesignLogin() {
             </div>
 
             <button
-              onClick={handleSignIn}
               type="submit"
-              className="mt-1 h-12 w-full rounded-[7px] bg-[#a75b46] text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(82,44,31,0.12)] transition hover:bg-[#95503d] active:translate-y-px"
+              disabled={submitting}
+              className="mt-1 h-12 w-full rounded-[7px] bg-[#a75b46] text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(82,44,31,0.12)] transition hover:bg-[#95503d] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Sign in
+              {submitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
 
@@ -167,7 +209,7 @@ function DesignLogin() {
 
           <div className="absolute left-0 right-0 top-0 flex items-start justify-between px-9 py-9 text-white">
             <div>
-              <div className="font-serif text-[26px] font-bold leading-none">Belly</div>
+              <div className="font-serif text-[26px] font-bold leading-none">Belle</div>
               <div className="mt-2 text-[8px] font-semibold uppercase tracking-[3px]">Salon &amp; Self-Care</div>
             </div>
           </div>
