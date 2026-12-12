@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
-import Navbar from "./home/Navbar";
-import Footer from "./home/Footer";
+import Navbar from "./book/Navbar";
+import Footer from "./book/Footer";
 
 const MainLayout = () => {
   return (
