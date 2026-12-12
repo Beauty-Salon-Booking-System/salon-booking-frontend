@@ -24,6 +24,10 @@ import Invoices from './pages/dashboard/Invoices.jsx';
 //
 import Staff from './pages/dashboard/Staff.jsx';
 
+//
+
+import BookVisit from './pages/public/BookVisit.jsx';
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -65,6 +69,9 @@ export default function App() {
           <Route path="settings" element={<h1>Settings Page</h1>} />
 
         </Route>
+
+        {/* Public / Customer Booking Route */}
+        <Route path="/book" element={<BookVisit />} />
 
       </Routes>
     </BrowserRouter>
