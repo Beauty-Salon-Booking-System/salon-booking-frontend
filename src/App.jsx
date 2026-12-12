@@ -71,7 +71,7 @@ export default function App() {
         </Route>
 
         {/* Public / Customer Booking Route */}
-        <Route path="/book" element={<BookVisit />} />
+          <Route path="/book" element={<BookVisit />} />
 
       </Routes>
     </BrowserRouter>
