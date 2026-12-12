@@ -10,22 +10,15 @@ import Receptionist from './pages/dashboard/Receptionist.jsx';
 import Appointment from './pages/dashboard/Appointment.jsx';
 import Customers from './pages/dashboard/Customers.jsx';
 
-
-
 // Auth Pages
 import DesignLogin from './pages/auth/Design-login.jsx';
 import RegisterPage from './pages/auth/Register-page.jsx';
 import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
 
-
-
-
-//
 import Staff from './pages/dashboard/Staff.jsx';
 
-//
-
+//Booking
 import BookVisit from './pages/public/BookVisit.jsx';
 import Myappointment from './pages/public/Myappointment.jsx';
 
