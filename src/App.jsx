@@ -10,7 +10,7 @@ import Receptionist from './pages/dashboard/Receptionist.jsx';
 import Appointment from './pages/dashboard/Appointment.jsx';
 import Customers from './pages/dashboard/Customers.jsx';
 
-import CompleteEmail from './pages/auth/CompleteEmail.jsx';
+
 
 // Auth Pages
 import DesignLogin from './pages/auth/Design-login.jsx';
@@ -19,8 +19,7 @@ import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
 
 
-//
-import OAuthCallback from './pages/auth/OAuthCallback.jsx';
+
 
 //
 import Staff from './pages/dashboard/Staff.jsx';
@@ -36,10 +35,9 @@ export default function App() {
         {/* Authentication Routes */}
         <Route path="/login" element={<DesignLogin />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/complete-email" element={<CompleteEmail />} />
         
-        {/* facebook and google */}
-        <Route path="/oauth/callback" element={<OAuthCallback/>} />
+        
+      
 
         {/* Dashboard Layout */}
         <Route path="/dashboard" element={<MainLayout />}>
