@@ -65,10 +65,14 @@ export default function App() {
         </Route>
 
         {/* Public / Customer Booking Route */}
-        <Route path="/book" element={<BookVisit />} />
-        <Route path="/Myappointment" element={<Myappointment />} />
+        <Route>
+          <Route path="/book" element={<BookVisit />} />
+          <Route path="/Myappointment" element={<Myappointment />} />
+        </Route>
 
       </Routes>
+
+
     </BrowserRouter>
   );
 }
