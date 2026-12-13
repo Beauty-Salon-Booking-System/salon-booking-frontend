@@ -1,8 +1,8 @@
 import { Outlet } from "react-router-dom";
-import Navbar from "./book/Navbar";
-import Footer from "./book/Footer";
+import Navbar from "./Navbar";
+import Footer from "./Footer";
 
-const MainLayout = () => {
+const MainLayouts = () => {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <Navbar />
@@ -14,4 +14,4 @@ const MainLayout = () => {
   );
 };
 
-export default MainLayout;
+export default MainLayouts;
