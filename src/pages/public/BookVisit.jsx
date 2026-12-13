@@ -168,73 +168,7 @@ export default function BookVisit({ onNextStep }) {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#232028] flex flex-col justify-between font-sans">
       <div>
-        {/* Top Navigation */}
-        <header className="border-b border-[#EDE7DF] bg-[#FAF7F2]/90 backdrop-blur-sm sticky top-0 z-20">
-          <div className="max-w-7xl mx-auto px-6 sm:px-10 h-20 flex items-center justify-between">
-            <div className="flex items-baseline gap-3">
-              <span className="font-serif text-2xl tracking-tight text-[#232028]">
-                Belly
-              </span>
-              <span className="text-[10px] uppercase tracking-[0.18em] text-[#9A9188] font-medium">
-                Salon &amp; Wellness
-              </span>
-            </div>
-
-            <nav className="hidden md:flex items-center gap-8 text-sm">
-              {['Book a visit', 'My appointments', 'Our salon'].map((tab) => {
-                const isActive = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setActiveTab(tab)}
-                    className={`relative py-2 transition-colors cursor-pointer ${
-                      isActive
-                        ? 'text-[#232028] font-medium'
-                        : 'text-[#8C837A] hover:text-[#232028]'
-                    }`}
-                  >
-                    {tab}
-                    {isActive && (
-                      <span className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#232028] rounded-full" />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F2ECE4] text-xs font-medium text-[#5A524C] hover:bg-[#E8E0D5] transition-colors cursor-pointer"
-              >
-                <span>Customer</span>
-                <FiChevronDown className="w-3.5 h-3.5 text-[#8C837A]" />
-              </button>
-
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="p-2 rounded-full text-[#5A524C] hover:bg-[#F2ECE4] transition-colors cursor-pointer"
-              >
-                <FiBell className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 text-xs font-medium text-[#232028] cursor-pointer"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80"
-                  alt="Julia"
-                  className="w-7 h-7 rounded-full object-cover border border-[#E5DDD3]"
-                />
-                <span>Julia</span>
-                <FiChevronDown className="w-3.5 h-3.5 text-[#8C837A]" />
-              </button>
-            </div>
-          </div>
-        </header>
+        
 
         {/* Main Content */}
         <main className="max-w-7xl mx-auto px-6 sm:px-10 pt-10 pb-16">
