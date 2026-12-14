@@ -143,7 +143,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
             <span>Help</span>
           </NavLink>
 
-          <NavLink to="/settings" className={linkClass} onClick={handleLinkClick}>
+          <NavLink to="/dashboard/settings" className={linkClass} onClick={handleLinkClick}>
             <FiSettings className="w-4 h-4 shrink-0" />
             <span>Settings</span>
           </NavLink>

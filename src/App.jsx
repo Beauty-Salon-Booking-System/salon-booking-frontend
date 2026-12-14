@@ -16,6 +16,7 @@ import Customers from './pages/dashboard/Customers.jsx';
 import Staff from './pages/dashboard/Staff.jsx';
 import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
+import Settings from './pages/dashboard/Settings.jsx';
 
 // Customer Booking Pages
 import BookVisit from './pages/public/BookVisit.jsx';
@@ -27,6 +28,7 @@ export default function App() {
       <Routes>
         {/* Default Page */}
         <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/settings" element={<Navigate to="/dashboard/settings" replace />} />
 
         {/* Authentication Routes */}
         <Route path="/login" element={<DesignLogin />} />
@@ -41,14 +43,14 @@ export default function App() {
           <Route path="Staff" element={<Staff />} />
           <Route path="Package" element={<Package />} />
           <Route path="Invoices" element={<Invoices />} />
-
+          <Route path="settings" element={<Settings />} />
+          
           {/* Temporary Pages */}
           <Route path="services" element={<h1>Services Page</h1>} />
           <Route path="payments" element={<h1>Payments Page</h1>} />
           <Route path="reports" element={<h1>Reports Page</h1>} />
           <Route path="analytics" element={<h1>Analytics Page</h1>} />
           <Route path="help" element={<h1>Help Page</h1>} />
-          <Route path="settings" element={<h1>Settings Page</h1>} />
         </Route>
 
         
