@@ -51,16 +51,8 @@ export default function App() {
           <Route path="settings" element={<h1>Settings Page</h1>} />
         </Route>
 
-<<<<<<< HEAD
         {/* Public / Customer Booking Route */}
           <Route path="/book" element={<BookVisit />} />
-=======
-        {/* Customer Booking Layout */}
-        <Route path="/book" element={<MainLayouts />}>
-          <Route index element={<BookVisit />} />
-          <Route path="my-appointments" element={<Myappointment />} />
-        </Route>
->>>>>>> Public_Layout
 
         {/* Unknown URLs */}
         <Route path="*" element={<h1>Page Not Found</h1>} />
