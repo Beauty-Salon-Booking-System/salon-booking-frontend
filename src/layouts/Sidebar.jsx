@@ -1,4 +1,3 @@
-import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   FiGrid,
@@ -17,13 +16,37 @@ import {
   FiLogOut,
   FiX,
 } from 'react-icons/fi';
+import { clearAuth, getStoredUser } from '../utils/auth';
+
+const ALL_ROLES = ['admin', 'receptionist', 'stylist', 'customer'];
+
+const NAV_LINKS = [
+  { label: 'Dashboard', to: '/dashboard', roles: ['admin'], icon: FiGrid },
+  { label: 'Receptionist', to: '/receptionist', roles: ['admin', 'receptionist'], icon: FiHeadphones },
+  { label: 'Appointments', to: '/book/my-appointments', roles: ALL_ROLES, icon: FiCalendar },
+  { label: 'Customers', to: '/dashboard/Customers', roles: ['admin'], icon: FiUsers },
+  { label: 'Invoices', to: '/dashboard/Invoices', roles: ['admin'], icon: FiFileText },
+  { label: 'Staff', to: '/Dashboard/Staff', roles: ['admin'], icon: FiBriefcase },
+  { label: 'Services', to: '/dashboard/services', roles: ['admin'], icon: FiScissors },
+  { label: 'Packages', to: '/Dashboard/Package', roles: ['admin'], icon: FiPackage },
+  { label: 'Payments', to: '/dashboard/payments', roles: ['admin'], icon: FiCreditCard },
+  { label: 'Reports', to: '/dashboard/reports', roles: ['admin'], icon: FiBarChart2 },
+  { label: 'Analytics', to: '/dashboard/analytics', roles: ['admin'], icon: FiTrendingUp },
+];
+
+const BOTTOM_LINKS = [
+  { label: 'Help', to: '/dashboard/help', roles: ['admin'], icon: FiHelpCircle },
+  { label: 'Settings', to: '/dashboard/settings', roles: ['admin'], icon: FiSettings },
+];
 
 export default function Sidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
+  const role = getStoredUser()?.role;
 
   const handleLogout = () => {
+    clearAuth();
     if (onClose) onClose();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const handleLinkClick = () => {
@@ -36,6 +59,13 @@ export default function Sidebar({ isOpen = false, onClose }) {
         ? 'bg-[#F3E8E0] text-[#8E6244]'
         : 'text-[#6E6259] hover:bg-[#F7F3F0] hover:text-[#2C2520]'
     }`;
+
+  const renderLink = ({ label, to, icon: Icon }) => (
+    <NavLink key={label} to={to} className={linkClass} onClick={handleLinkClick}>
+      <Icon className="w-4 h-4 shrink-0" />
+      <span>{label}</span>
+    </NavLink>
+  );
 
   return (
     <>
@@ -79,74 +109,13 @@ export default function Sidebar({ isOpen = false, onClose }) {
 
           {/* Main Navigation - Direct Links */}
           <nav className="px-3 sm:px-4 mt-2 space-y-1">
-            <NavLink to="/Dashboard" end className={linkClass} onClick={handleLinkClick}>
-              <FiGrid className="w-4 h-4 shrink-0" />
-              <span>Dashboard</span>
-            </NavLink>
-
-            <NavLink to="/Dashboard/Receptionist" className={linkClass} onClick={handleLinkClick}>
-              <FiHeadphones className="w-4 h-4 shrink-0" />
-              <span>Receptionist</span>
-            </NavLink>
-
-            <NavLink to="/Dashboard/Appointment" className={linkClass} onClick={handleLinkClick}>
-              <FiCalendar className="w-4 h-4 shrink-0" />
-              <span>Appointments</span>
-            </NavLink>
-
-            <NavLink to="/dashboard/customers" className={linkClass} onClick={handleLinkClick}>
-              <FiUsers className="w-4 h-4 shrink-0" />
-              <span>Customers</span>
-            </NavLink>
-
-            <NavLink to="/dashboard/Invoices" className={linkClass} onClick={handleLinkClick}>
-              <FiFileText className="w-4 h-4 shrink-0" />
-              <span>Invoices</span>
-            </NavLink>
-
-            <NavLink to="/Dashboard/Staff" className={linkClass} onClick={handleLinkClick}>
-              <FiBriefcase className="w-4 h-4 shrink-0" />
-              <span>Staff</span>
-            </NavLink>
-
-            <NavLink to="/services" className={linkClass} onClick={handleLinkClick}>
-              <FiScissors className="w-4 h-4 shrink-0" />
-              <span>Services</span>
-            </NavLink>
-
-            <NavLink to="/Dashboard/Package" className={linkClass} onClick={handleLinkClick}>
-              <FiPackage className="w-4 h-4 shrink-0" />
-              <span>Packages</span>
-            </NavLink>
-
-            <NavLink to="/Dashboard/Payment" className={linkClass} onClick={handleLinkClick}>
-              <FiCreditCard className="w-4 h-4 shrink-0" />
-              <span>Payments</span>
-            </NavLink>
-
-            <NavLink to="/reports" className={linkClass} onClick={handleLinkClick}>
-              <FiBarChart2 className="w-4 h-4 shrink-0" />
-              <span>Reports</span>
-            </NavLink>
-
-            <NavLink to="/analytics" className={linkClass} onClick={handleLinkClick}>
-              <FiTrendingUp className="w-4 h-4 shrink-0" />
-              <span>Analytics</span>
-            </NavLink>
+            {NAV_LINKS.filter((link) => link.roles.includes(role)).map(renderLink)}
           </nav>
         </div>
 
         {/* Bottom Navigation - Direct Links */}
         <div className="p-3 sm:p-4 border-t border-[#EBE5DF] space-y-1 mt-8 sm:mt-10">
-          <NavLink to="/help" className={linkClass} onClick={handleLinkClick}>
-            <FiHelpCircle className="w-4 h-4 shrink-0" />
-            <span>Help</span>
-          </NavLink>
-
-          <NavLink to="/dashboard/settings" className={linkClass} onClick={handleLinkClick}>
-            <FiSettings className="w-4 h-4 shrink-0" />
-            <span>Settings</span>
-          </NavLink>
+          {BOTTOM_LINKS.filter((link) => link.roles.includes(role)).map(renderLink)}
 
           <button
             type="button"

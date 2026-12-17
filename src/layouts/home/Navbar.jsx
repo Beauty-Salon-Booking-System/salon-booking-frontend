@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Bell, ChevronDown, Menu, X } from "lucide-react";
+import { clearAuth } from "../../utils/auth";
 
 const LINKS = ["Book a visit", "My appointments", "Our salon"];
 const ROLES = ["Customer", "Staff", "Admin"];
@@ -58,6 +60,14 @@ export default function Navbar({ userName = "Julia", avatarSrc, onNavigate }) {
   const [active, setActive] = useState(LINKS[0]);
   const [role, setRole] = useState(ROLES[0]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleAccountSelect = (item) => {
+    if (item === "Sign out") {
+      clearAuth();
+      navigate("/login", { replace: true });
+    }
+  };
 
   const go = (link) => {
     setActive(link);
@@ -120,6 +130,7 @@ export default function Navbar({ userName = "Julia", avatarSrc, onNavigate }) {
             label="Account menu"
             triggerClass="text-sm font-medium"
             items={["Profile", "Settings", "Sign out"]}
+            onSelect={handleAccountSelect}
             trigger={
               <>
                 {avatarSrc ? (

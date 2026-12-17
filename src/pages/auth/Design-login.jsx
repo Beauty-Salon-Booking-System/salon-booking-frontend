@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { homeFor, setAuth } from "../../utils/auth";
 
 function GoogleIcon() {
   return (
@@ -32,13 +32,132 @@ function EyeIcon({ hidden }) {
   )
 }
 
-function DesignLogin() {
-  const [showPassword, setShowPassword] = useState(false)
-  const Navigate = useNavigate();
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:8000/api"
+).replace(/\/+$/, "");
 
-  const handleSignIn = () => {
-    Navigate('/Dashboard')
-  }
+const OAUTH_ERRORS = {
+  oauth_failed: "Social sign in failed. Please try again.",
+  no_email: "Your account did not share an email. Please try again.",
+};
+
+function SpinnerIcon() {
+  return (
+    <svg
+      className="h-4 w-4 animate-spin text-[#a75b46]"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="3"
+        fill="none"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z"
+      />
+    </svg>
+  );
+}
+
+function DesignLogin() {
+  const [searchParams] = useSearchParams();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(
+    OAUTH_ERRORS[searchParams.get("error")] || "",
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [socialProvider, setSocialProvider] = useState(null);
+  const navigate = useNavigate();
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (isSubmitting || socialProvider) return;
+    setErrorMessage("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const firstValidationError =
+          payload?.errors && typeof payload.errors === "object"
+            ? Object.values(payload.errors).flat()[0]
+            : null;
+        setErrorMessage(
+          firstValidationError ||
+            payload?.message ||
+            "Invalid email or password.",
+        );
+        return;
+      }
+
+      const token = payload?.data?.token ?? payload?.token;
+      const user = payload?.data?.user ?? payload?.user;
+
+      if (!token) {
+        setErrorMessage(
+          "Login succeeded, but no token was returned by the server.",
+        );
+        return;
+      }
+
+      setAuth(token, user);
+      navigate(homeFor(user?.role), { replace: true });
+    } catch {
+      setErrorMessage(
+        "Cannot connect to the server. Please check if the backend is running.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSocialLogin = async (provider) => {
+    if (socialProvider || isSubmitting) return;
+    setErrorMessage("");
+    setSocialProvider(provider);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/${provider}/redirect`, {
+        headers: { Accept: "application/json" },
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data?.url) {
+        window.location.href = data.url;
+        return;
+      }
+
+      setErrorMessage(
+        data?.message || `Unable to start ${provider} sign in.`,
+      );
+      setSocialProvider(null);
+    } catch {
+      setErrorMessage("Cannot connect to the server.");
+      setSocialProvider(null);
+    }
+  };
 
   return (
     <main className="grid min-h-screen place-items-center bg-[#eceae5] px-3.5 py-5 font-sans text-[#242424] sm:px-6 sm:py-8">
@@ -62,8 +181,20 @@ function DesignLogin() {
             Sign in to manage bookings, schedules, or your account
           </p>
 
-          <form onSubmit={(event) => event.preventDefault()}>
-            <label className="mb-1.5 block text-[13px] font-semibold text-[#41413d]" htmlFor="email">
+          {errorMessage && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700"
+            >
+              {errorMessage}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit}>
+            <label
+              className="mb-1.5 block text-[13px] font-semibold text-[#41413d]"
+              htmlFor="email"
+            >
               Email address
             </label>
             <input
@@ -72,26 +203,33 @@ function DesignLogin() {
               type="email"
               required
               autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               className="h-[47px] w-full rounded-lg border border-[#dddcd7] bg-white px-4 text-[14px] text-[#242424] outline-none transition placeholder:text-[#9a9995] focus:border-[#b36851] focus:ring-[3px] focus:ring-[#a95b4520]"
             />
 
-            <label className="mb-1.5 mt-4 block text-[13px] font-semibold text-[#41413d]" htmlFor="password">
+            <label
+              className="mb-1.5 mt-4 block text-[13px] font-semibold text-[#41413d]"
+              htmlFor="password"
+            >
               Password
             </label>
             <div className="relative">
               <input
                 id="password"
                 name="password"
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
                 className="h-[47px] w-full rounded-lg border border-[#dddcd7] bg-white px-4 pr-12 text-[14px] text-[#242424] outline-none transition placeholder:text-[#9a9995] focus:border-[#b36851] focus:ring-[3px] focus:ring-[#a95b4520]"
               />
               <button
                 type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((current) => !current)}
                 className="absolute right-[10px] top-1/2 grid h-[34px] w-[34px] -translate-y-1/2 place-items-center text-[#777873]"
@@ -109,17 +247,20 @@ function DesignLogin() {
                 />
                 <span>Remember me</span>
               </label>
-              <a className="font-medium text-[#a44f3a] no-underline hover:underline" href="#forgot-password">
+              <a
+                className="font-medium text-[#a44f3a] no-underline hover:underline"
+                href="#forgot-password"
+              >
                 Forgot password?
               </a>
             </div>
 
             <button
-              onClick={handleSignIn}
+              disabled={isSubmitting || Boolean(socialProvider)}
               type="submit"
-              className="mt-1 h-12 w-full rounded-[7px] bg-[#a75b46] text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(82,44,31,0.12)] transition hover:bg-[#95503d] active:translate-y-px"
+              className="mt-1 h-12 w-full rounded-[7px] bg-[#a75b46] text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(82,44,31,0.12)] transition hover:bg-[#95503d] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Sign in
+              {isSubmitting ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
@@ -130,23 +271,58 @@ function DesignLogin() {
           <div className="grid grid-cols-2 gap-[11px]">
             <button
               type="button"
-              className="flex h-[47px] items-center justify-center gap-2 rounded-lg border border-[#dddcd7] bg-white text-[14px] font-semibold text-[#242424] transition hover:border-[#bcbcb6] hover:bg-[#fdfdfc]"
+              disabled={Boolean(socialProvider) || isSubmitting}
+              aria-busy={socialProvider === "google"}
+              onClick={() => handleSocialLogin("google")}
+              className={`flex h-[47px] items-center justify-center gap-2 rounded-lg border text-[14px] font-semibold text-[#242424] transition-all duration-150 active:translate-y-0 active:shadow-[0_8px_20px_rgba(36,36,36,0.16)] disabled:cursor-not-allowed ${
+                socialProvider === "google"
+                  ? "-translate-y-[1px] border-[#a75b46] bg-[#faf5f3] shadow-[0_8px_22px_rgba(167,91,70,0.25)] ring-[3px] ring-[#a95b4526]"
+                  : "border-[#dddcd7] bg-white shadow-[0_2px_6px_rgba(36,36,36,0.05)] hover:-translate-y-[1px] hover:border-[#bcbcb6] hover:bg-[#fdfdfc] hover:shadow-[0_6px_14px_rgba(36,36,36,0.1)] disabled:opacity-60"
+              }`}
             >
-              <GoogleIcon />
-              <span>Google</span>
+              {socialProvider === "google" ? (
+                <>
+                  <SpinnerIcon />
+                  <span>Redirecting...</span>
+                </>
+              ) : (
+                <>
+                  <GoogleIcon />
+                  <span>Google</span>
+                </>
+              )}
             </button>
             <button
               type="button"
-              className="flex h-[47px] items-center justify-center gap-2 rounded-lg border border-[#dddcd7] bg-white text-[14px] font-semibold text-[#242424] transition hover:border-[#bcbcb6] hover:bg-[#fdfdfc]"
+              disabled={Boolean(socialProvider) || isSubmitting}
+              aria-busy={socialProvider === "facebook"}
+              onClick={() => handleSocialLogin("facebook")}
+              className={`flex h-[47px] items-center justify-center gap-2 rounded-lg border text-[14px] font-semibold text-[#242424] transition-all duration-150 active:translate-y-0 active:shadow-[0_8px_20px_rgba(36,36,36,0.16)] disabled:cursor-not-allowed ${
+                socialProvider === "facebook"
+                  ? "-translate-y-[1px] border-[#a75b46] bg-[#faf5f3] shadow-[0_8px_22px_rgba(167,91,70,0.25)] ring-[3px] ring-[#a95b4526]"
+                  : "border-[#dddcd7] bg-white shadow-[0_2px_6px_rgba(36,36,36,0.05)] hover:-translate-y-[1px] hover:border-[#bcbcb6] hover:bg-[#fdfdfc] hover:shadow-[0_6px_14px_rgba(36,36,36,0.1)] disabled:opacity-60"
+              }`}
             >
-              <FacebookIcon />
-              <span>Facebook</span>
+              {socialProvider === "facebook" ? (
+                <>
+                  <SpinnerIcon />
+                  <span>Redirecting...</span>
+                </>
+              ) : (
+                <>
+                  <FacebookIcon />
+                  <span>Facebook</span>
+                </>
+              )}
             </button>
           </div>
 
           <p className="mt-[22px] text-center text-[12.5px] text-[#777873]">
-            Don't have an account?{' '}
-            <Link className="font-medium text-[#a44f3a] no-underline hover:underline" to="/register">
+            Don&apos;t have an account?{' '}
+            <Link
+              className="font-medium text-[#a44f3a] no-underline hover:underline"
+              to="/register"
+            >
               Create Account
             </Link>
           </p>
@@ -188,10 +364,10 @@ function DesignLogin() {
         </aside>
       </div>
     </main>
-  )
+  );
 }
 
-export default DesignLogin
+export default DesignLogin;
 // export default DesignLogin
 // import { useState } from "react";
 // import { Link, useNavigate, useSearchParams } from "react-router-dom";
