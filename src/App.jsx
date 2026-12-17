@@ -16,6 +16,9 @@ import Customers from './pages/dashboard/Customers.jsx';
 import Staff from './pages/dashboard/Staff.jsx';
 import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
+import Payment from './pages/dashboard/Payment.jsx';
+
+
 
 // Customer Booking Pages
 import BookVisit from './pages/public/BookVisit.jsx';
@@ -44,7 +47,8 @@ export default function App() {
 
           {/* Temporary Pages */}
           <Route path="services" element={<h1>Services Page</h1>} />
-          <Route path="payments" element={<h1>Payments Page</h1>} />
+          <Route path='Payment' element={<Payment/>}/>
+          {/* <Route path="Payment" element={<Payment/>} /> */}
           <Route path="reports" element={<h1>Reports Page</h1>} />
           <Route path="analytics" element={<h1>Analytics Page</h1>} />
           <Route path="help" element={<h1>Help Page</h1>} />
