@@ -138,7 +138,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
 
         {/* Bottom Navigation - Direct Links */}
         <div className="p-3 sm:p-4 border-t border-[#EBE5DF] space-y-1 mt-8 sm:mt-10">
-          <NavLink to="/help" className={linkClass} onClick={handleLinkClick}>
+          <NavLink to="/dashboard/Help" className={linkClass} onClick={handleLinkClick}>
             <FiHelpCircle className="w-4 h-4 shrink-0" />
             <span>Help</span>
           </NavLink>

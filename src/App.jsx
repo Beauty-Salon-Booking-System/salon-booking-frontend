@@ -16,10 +16,12 @@ import Customers from './pages/dashboard/Customers.jsx';
 import Staff from './pages/dashboard/Staff.jsx';
 import Package from './pages/dashboard/Package.jsx';
 import Invoices from './pages/dashboard/Invoices.jsx';
-import HelpSupport from './pages/dashboard/Help.jsx';
+
+
 // Customer Booking Pages
 import BookVisit from './pages/public/BookVisit.jsx';
 import Myappointment from './pages/public/Myappointment.jsx';
+import Help from './pages/dashboard/Help.jsx';
 
 export default function App() {
   return (
@@ -41,7 +43,8 @@ export default function App() {
           <Route path="Staff" element={<Staff />} />
           <Route path="Package" element={<Package />} />
           <Route path="Invoices" element={<Invoices />} />
-          <Route path="Help" element={<HelpSupport />} />
+          {/* <Route path="Help" element={<HelpSupport />} /> */}
+          <Route path="Help" element={<Help/>}/>
 
           {/* Temporary Pages */}
           <Route path="services" element={<h1>Services Page</h1>} />
@@ -49,7 +52,6 @@ export default function App() {
           <Route path="reports" element={<h1>Reports Page</h1>} />
           <Route path="analytics" element={<h1>Analytics Page</h1>} />
           <Route path="settings" element={<h1>Settings Page</h1>} />
-          <Route path="help" element={<h1>Help Page</h1>} />
         </Route>
 
         {/* Public / Customer Booking Route */}

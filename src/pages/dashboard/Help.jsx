@@ -76,7 +76,7 @@ const faqs = [
   },
 ];
 
-export default function HelpSupport({ onContactSupport = () => {}, onOpenGuide = () => {} }) {
+export default function Help({ onContactSupport = () => {}, onOpenGuide = () => {} }) {
   return (
     <main className="min-h-screen bg-gray-100 px-4 py-6 text-gray-900 sm:px-6">
       <div className="mx-auto max-w-5xl">
