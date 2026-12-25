@@ -138,7 +138,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
                   <span>Payments</span>
                 </NavLink>
 
-                <NavLink to="/dashboard/reports" className={linkClass} onClick={handleLinkClick}>
+                <NavLink to="/dashboard/Report" className={linkClass} onClick={handleLinkClick}>
                   <FiBarChart2 className="w-4 h-4 shrink-0" />
                   <span>Reports</span>
                 </NavLink>

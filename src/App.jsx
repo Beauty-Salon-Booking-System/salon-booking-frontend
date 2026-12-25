@@ -26,6 +26,7 @@ import Myappointment from './pages/public/Myappointment.jsx'
 
 // Route guards
 import RoleRoute from './components/RoleRoute.jsx'
+import RevenueReport from './pages/dashboard/Report.jsx'
 
 const ALL_ROLES = ['admin', 'receptionist', 'stylist', 'customer']
 const STAFF_ROLES = ['admin', 'receptionist']
@@ -57,7 +58,7 @@ export default function App() {
 
           {/* Temporary Pages */}
           <Route path="services" element={<h1>Services Page</h1>} />
-          <Route path="reports" element={<h1>Reports Page</h1>} />
+          <Route path="Report" element={<RevenueReport/>} />
           <Route path="analytics" element={<h1>Analytics Page</h1>} />
           <Route path="help" element={<h1>Help Page</h1>} />
           <Route path="settings" element={<h1>Settings Page</h1>} />
