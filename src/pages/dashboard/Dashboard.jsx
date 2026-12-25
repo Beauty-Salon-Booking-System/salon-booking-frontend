@@ -150,7 +150,7 @@ function RevenueChart({ period }) {
 
   return (
     <div className="flex h-[180px] w-full gap-3 pt-3">
-      <div className="flex flex-col justify-between pb-6 text-xs text-gray-500">
+      <div className="flex flex-col justify-between pb-6 text-xs text-stone-500">
         <span>$4K</span>
         <span>$3K</span>
         <span>$2K</span>
@@ -167,8 +167,8 @@ function RevenueChart({ period }) {
           >
             <defs>
               <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#956037" stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#956037" stopOpacity="0" />
+                <stop offset="0%" stopColor="#855A33" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#855A33" stopOpacity="0" />
               </linearGradient>
             </defs>
 
@@ -191,7 +191,7 @@ function RevenueChart({ period }) {
                 <path
                   d={linePath}
                   fill="none"
-                  stroke="#956037"
+                  stroke="#855A33"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -209,18 +209,18 @@ function RevenueChart({ period }) {
                 left: `${(p.x / 520) * 100}%`,
                 top: `${(p.y / 190) * 100}%`,
               }}
-              className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#956037] bg-white"
+              className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#855A33] bg-white"
             />
           ))}
 
           {points.length === 0 && (
-            <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-400">
+            <div className="absolute inset-0 flex items-center justify-center text-xs sm:text-sm text-stone-400">
               No revenue data for {period.toLowerCase()} yet.
             </div>
           )}
         </div>
 
-        <div className="flex justify-between text-xs text-gray-600">
+        <div className="flex justify-between text-xs sm:text-sm text-stone-500">
           {labels.map((day) => (
             <span key={day}>{day}</span>
           ))}
@@ -232,14 +232,16 @@ function RevenueChart({ period }) {
 
 function StatCard({ title, amount, description, iconType }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4">
-      <div>
-        <p className="text-xs text-gray-600">{title}</p>
-        <h2 className="mt-1 text-xl font-semibold text-gray-900">{amount}</h2>
-        <p className="mt-1 text-[10px] text-[#956037]">{description}</p>
+    <div className="flex items-center justify-between gap-2 rounded-[15px] border border-gray-200 bg-white p-3 sm:p-5 transition hover:shadow-sm">
+      <div className="min-w-0">
+        <p className="text-xs sm:text-sm font-medium text-stone-500">{title}</p>
+        <h2 className="mt-2 text-xl sm:text-2xl font-semibold text-stone-900">
+          {amount}
+        </h2>
+        <p className="mt-1 text-xs text-[#855A33]">{description}</p>
       </div>
 
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f6f3f1] text-[#956037]">
+      <div className="flex h-9 w-9 sm:h-11 sm:w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#F5EDE5] text-[#855A33]">
         <StatIcon type={iconType} />
       </div>
     </div>
@@ -249,12 +251,14 @@ function StatCard({ title, amount, description, iconType }) {
 function PanelHeader({ title, value, onChange, options }) {
   return (
     <div className="mb-5 flex items-center justify-between gap-2">
-      <h3 className="text-sm font-medium text-gray-800">{title}</h3>
+      <h3 className="text-sm sm:text-base font-semibold text-stone-900">
+        {title}
+      </h3>
 
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-[11px] text-gray-700 outline-none focus:border-[#956037]"
+        className="rounded-lg border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs sm:text-sm text-stone-600 outline-none hover:bg-gray-200 focus:border-[#855A33]"
       >
         {options.map((option) => (
           <option key={option}>{option}</option>
@@ -268,16 +272,16 @@ function Appointments() {
   const navigate = useNavigate();
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
+    <div className="rounded-[12px] border border-gray-200 bg-white p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-800">
+        <h3 className="text-sm sm:text-base font-semibold text-stone-900">
           Today's Appointments
         </h3>
 
         <button
           type="button"
           onClick={() => navigate("/dashboard/Appointment")}
-          className="cursor-pointer text-xs text-[#956037] hover:underline"
+          className="cursor-pointer text-xs sm:text-sm font-medium text-[#855A33] hover:text-[#704927] hover:underline"
         >
           View All
         </button>
@@ -285,43 +289,43 @@ function Appointments() {
 
       <div>
         {appointments.length === 0 ? (
-          <p className="py-10 text-center text-xs text-gray-400">
+          <p className="py-10 text-center text-xs sm:text-sm text-stone-500">
             No appointments scheduled for today yet.
           </p>
         ) : (
           appointments.map((item) => (
             <div
               key={item.name}
-              className="grid grid-cols-[60px_32px_minmax(0,1fr)_55px_auto] items-center gap-2 border-b border-gray-100 py-3 last:border-0"
+              className="grid grid-cols-[64px_36px_minmax(0,1fr)_64px_auto] items-center gap-2.5 border-b border-gray-100 py-3 last:border-0"
             >
-              <span className="font-mono text-[10px] text-gray-600">
+              <span className="font-mono text-xs sm:text-sm font-medium text-stone-900">
                 {item.time}
               </span>
 
               <div
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-semibold ${item.color}`}
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${item.color}`}
               >
                 {item.avatar}
               </div>
 
               <div className="min-w-0">
-                <h4 className="truncate text-xs font-semibold text-gray-800">
+                <h4 className="truncate text-xs sm:text-sm font-medium text-stone-900">
                   {item.name}
                 </h4>
-                <p className="truncate text-[10px] text-gray-500">
+                <p className="truncate text-xs sm:text-sm text-stone-500">
                   {item.service}
                 </p>
               </div>
 
-              <span className="text-right text-[11px] text-gray-600">
+              <span className="text-right text-xs sm:text-sm text-stone-500">
                 {item.staff}
               </span>
 
               <span
-                className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] ${
+                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
                   item.status === "Confirmed"
-                    ? "bg-[#f5eae6] text-[#70513e]"
-                    : "bg-gray-100 text-gray-600"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
                 }`}
               >
                 {item.status}
@@ -338,7 +342,7 @@ function TopServices({ period, setPeriod }) {
   const services = servicesData[period] || [];
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
+    <div className="rounded-[12px] border border-gray-200 bg-white p-4 sm:p-5">
       <PanelHeader
         title="Top Services"
         value={period}
@@ -347,33 +351,35 @@ function TopServices({ period, setPeriod }) {
       />
 
       {services.length === 0 ? (
-        <p className="py-10 text-center text-xs text-gray-400">
+        <p className="py-10 text-center text-xs sm:text-sm text-stone-500">
           No service data for {period.toLowerCase()} yet.
         </p>
       ) : (
         <div className="space-y-4">
           {services.map((service, index) => (
             <div key={service.name}>
-              <div className="mb-1.5 flex items-center justify-between text-xs">
-                <span className="font-medium text-gray-800">
+              <div className="mb-1.5 flex items-center justify-between text-xs sm:text-sm">
+                <span className="font-medium text-stone-900">
                   {service.name}
                 </span>
 
                 <div className="flex items-center gap-3">
-                  <strong className="text-gray-800">{service.amount}</strong>
-                  <span className="text-[10px] text-[#956037]">
+                  <strong className="font-semibold text-stone-900">
+                    {service.amount}
+                  </strong>
+                  <span className="text-xs font-medium text-[#855A33]">
                     {service.percent}
                   </span>
                 </div>
               </div>
 
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#f3e9e6]">
+              <div className="h-1.5 overflow-hidden rounded-full bg-[#F5EDE5]">
                 <div
                   className="h-full rounded-full"
                   style={{
                     width: service.width,
                     backgroundColor: [
-                      "#895a36",
+                      "#855A33",
                       "#bd895e",
                       "#725b4d",
                       "#d4b6a0",
@@ -404,10 +410,10 @@ function SalesCategory({ period, setPeriod }) {
   const ringBackground =
     gradientStops.length > 0
       ? `conic-gradient(${gradientStops.join(", ")})`
-      : "#f3e7e4";
+      : "#F5EDE5";
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
+    <div className="rounded-[12px] border border-gray-200 bg-white p-4 sm:p-5">
       <PanelHeader
         title="Sales by Category"
         value={period}
@@ -421,31 +427,35 @@ function SalesCategory({ period, setPeriod }) {
           style={{ background: ringBackground }}
         >
           <div className="flex h-[82px] w-[82px] flex-col items-center justify-center rounded-full bg-white">
-            <strong className="text-sm text-gray-800">{total}</strong>
-            <span className="text-[10px] text-gray-500">Total Sales</span>
+            <strong className="text-sm sm:text-base font-semibold text-stone-900">
+              {total}
+            </strong>
+            <span className="text-xs text-stone-500">Total Sales</span>
           </div>
         </div>
 
         <div className="min-w-[145px] flex-1 space-y-3">
           {categories.length === 0 ? (
-            <p className="text-xs text-gray-400">
+            <p className="text-xs sm:text-sm text-stone-500">
               No category breakdown yet.
             </p>
           ) : (
             categories.map((category) => (
               <div
                 key={category.name}
-                className="flex items-center justify-between gap-3 text-xs"
+                className="flex items-center justify-between gap-3 text-xs sm:text-sm"
               >
                 <div className="flex items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: category.color }}
                   />
-                  <span className="text-gray-600">{category.name}</span>
+                  <span className="text-stone-500">{category.name}</span>
                 </div>
 
-                <strong className="text-gray-800">{category.percent}</strong>
+                <strong className="font-semibold text-stone-900">
+                  {category.percent}
+                </strong>
               </div>
             ))
           )}
@@ -471,64 +481,62 @@ export default function Dashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] p-4 md:p-6 lg:p-8">
-      <div className="mx-auto max-w-[1500px]">
-        {/* Welcome Header */}
-        <header className="mb-5 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-900 md:text-2xl">
-              Hello, Admin!
-            </h1>
-            <p className="mt-1 text-xs text-gray-500">
-              Welcome back to Belle Studio
-            </p>
-          </div>
+    <div className="min-h-screen space-y-6 bg-[#f7f7f7] p-6 text-stone-900">
+      {/* Welcome Header */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-stone-900">
+            Hello, Admin!
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-stone-500">
+            Welcome back to Belle Studio
+          </p>
+        </div>
 
-          <div className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-right">
-            <p className="text-xs font-semibold text-gray-800">
-              {formattedDate}
-            </p>
-            <p className="text-[10px] text-gray-500">{formattedWeekday}</p>
-          </div>
-        </header>
+        <div className="rounded-[10px] border border-gray-200 bg-white px-4 py-2.5 text-right">
+          <p className="text-xs sm:text-sm font-semibold text-stone-900">
+            {formattedDate}
+          </p>
+          <p className="text-xs text-stone-500">{formattedWeekday}</p>
+        </div>
+      </header>
 
-        {/* Statistics */}
-        <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {statsData.map((stat) => (
-            <StatCard
-              key={stat.title}
-              title={stat.title}
-              amount={stat.amount}
-              description={stat.description}
-              iconType={stat.iconType}
-            />
-          ))}
-        </section>
+      {/* Statistics */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {statsData.map((stat) => (
+          <StatCard
+            key={stat.title}
+            title={stat.title}
+            amount={stat.amount}
+            description={stat.description}
+            iconType={stat.iconType}
+          />
+        ))}
+      </section>
 
-        {/* Main Dashboard Grid */}
-        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Appointments */}
-          <Appointments />
+      {/* Main Dashboard Grid */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Appointments */}
+        <Appointments />
 
-          {/* Revenue */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
-            <PanelHeader
-              title="Revenue Overview"
-              value={revenuePeriod}
-              onChange={setRevenuePeriod}
-              options={["This Week", "This Month", "This Year"]}
-            />
+        {/* Revenue */}
+        <div className="rounded-[12px] border border-gray-200 bg-white p-4 sm:p-5">
+          <PanelHeader
+            title="Revenue Overview"
+            value={revenuePeriod}
+            onChange={setRevenuePeriod}
+            options={["This Week", "This Month", "This Year"]}
+          />
 
-            <RevenueChart period={revenuePeriod} />
-          </div>
+          <RevenueChart period={revenuePeriod} />
+        </div>
 
-          {/* Top Services */}
-          <TopServices period={servicePeriod} setPeriod={setServicePeriod} />
+        {/* Top Services */}
+        <TopServices period={servicePeriod} setPeriod={setServicePeriod} />
 
-          {/* Sales */}
-          <SalesCategory period={salesPeriod} setPeriod={setSalesPeriod} />
-        </section>
-      </div>
+        {/* Sales */}
+        <SalesCategory period={salesPeriod} setPeriod={setSalesPeriod} />
+      </section>
     </div>
   );
 }
