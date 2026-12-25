@@ -7,6 +7,7 @@ export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 60000, // ជួយទប់ cold start លើ Render free instance
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
@@ -16,6 +17,7 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("salon_token");
   if (token) {
+    config.headers = config.headers ?? {};
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -24,7 +26,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    const status = error.response?.status;
+    const status = error.response?.status ?? null;
     const data = error.response?.data;
 
     if (status === 401) {
