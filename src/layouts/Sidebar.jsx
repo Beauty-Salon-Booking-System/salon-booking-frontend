@@ -123,7 +123,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
                   <span>Staff</span>
                 </NavLink>
 
-                <NavLink to="/dashboard/services" className={linkClass} onClick={handleLinkClick}>
+                <NavLink to="/dashboard/Service" className={linkClass} onClick={handleLinkClick}>
                   <FiScissors className="w-4 h-4 shrink-0" />
                   <span>Services</span>
                 </NavLink>
