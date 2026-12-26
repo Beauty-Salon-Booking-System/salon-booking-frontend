@@ -17,9 +17,17 @@ import {
   FiLogOut,
   FiX,
 } from 'react-icons/fi';
+<<<<<<< HEAD
+=======
+import { clearAuth, getStoredUser } from '../utils/auth';
+>>>>>>> fetchapi
 
 export default function Sidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
+
+  const isAdmin = role === 'admin';
+  const canAccessReceptionist = role === 'admin' || role === 'receptionist';
+  const canAccessAppointments = ['admin', 'receptionist', 'stylist', 'customer'].includes(role);
 
   const handleLogout = () => {
     if (onClose) onClose();
@@ -77,8 +85,9 @@ export default function Sidebar({ isOpen = false, onClose }) {
             </button>
           </div>
 
-          {/* Main Navigation - Direct Links */}
+          {/* Main Navigation - Direct NavLinks */}
           <nav className="px-3 sm:px-4 mt-2 space-y-1">
+<<<<<<< HEAD
             <NavLink to="/Dashboard" end className={linkClass} onClick={handleLinkClick}>
               <FiGrid className="w-4 h-4 shrink-0" />
               <span>Dashboard</span>
@@ -133,11 +142,78 @@ export default function Sidebar({ isOpen = false, onClose }) {
               <FiTrendingUp className="w-4 h-4 shrink-0" />
               <span>Analytics</span>
             </NavLink>
+=======
+            {isAdmin && (
+              <NavLink to="/dashboard" end className={linkClass} onClick={handleLinkClick}>
+                <FiGrid className="w-4 h-4 shrink-0" />
+                <span>Dashboard</span>
+              </NavLink>
+            )}
+
+            {canAccessReceptionist && (
+              <NavLink to="/receptionist" className={linkClass} onClick={handleLinkClick}>
+                <FiHeadphones className="w-4 h-4 shrink-0" />
+                <span>Receptionist</span>
+              </NavLink>
+            )}
+
+            {canAccessAppointments && (
+              <NavLink to="/dashboard/Appointment" className={linkClass} onClick={handleLinkClick}>
+                <FiCalendar className="w-4 h-4 shrink-0" />
+                <span>Appointments</span>
+              </NavLink>
+            )}
+
+            {isAdmin && (
+              <>
+                <NavLink to="/dashboard/Customers" className={linkClass} onClick={handleLinkClick}>
+                  <FiUsers className="w-4 h-4 shrink-0" />
+                  <span>Customers</span>
+                </NavLink>
+
+                <NavLink to="/dashboard/Invoices" className={linkClass} onClick={handleLinkClick}>
+                  <FiFileText className="w-4 h-4 shrink-0" />
+                  <span>Invoices</span>
+                </NavLink>
+
+                <NavLink to="/Dashboard/Staff" className={linkClass} onClick={handleLinkClick}>
+                  <FiBriefcase className="w-4 h-4 shrink-0" />
+                  <span>Staff</span>
+                </NavLink>
+
+                <NavLink to="/dashboard/Service" className={linkClass} onClick={handleLinkClick}>
+                  <FiScissors className="w-4 h-4 shrink-0" />
+                  <span>Services</span>
+                </NavLink>
+
+                <NavLink to="/Dashboard/Package" className={linkClass} onClick={handleLinkClick}>
+                  <FiPackage className="w-4 h-4 shrink-0" />
+                  <span>Packages</span>
+                </NavLink>
+
+                <NavLink to="/dashboard/Payment" className={linkClass} onClick={handleLinkClick}>
+                  <FiCreditCard className="w-4 h-4 shrink-0" />
+                  <span>Payments</span>
+                </NavLink>
+
+                <NavLink to="/dashboard/Report" className={linkClass} onClick={handleLinkClick}>
+                  <FiBarChart2 className="w-4 h-4 shrink-0" />
+                  <span>Reports</span>
+                </NavLink>
+
+                <NavLink to="/dashboard/analytics" className={linkClass} onClick={handleLinkClick}>
+                  <FiTrendingUp className="w-4 h-4 shrink-0" />
+                  <span>Analytics</span>
+                </NavLink>
+              </>
+            )}
+>>>>>>> fetchapi
           </nav>
         </div>
 
-        {/* Bottom Navigation - Direct Links */}
+        {/* Bottom Navigation - Direct NavLinks */}
         <div className="p-3 sm:p-4 border-t border-[#EBE5DF] space-y-1 mt-8 sm:mt-10">
+<<<<<<< HEAD
           <NavLink to="/dashboard/Help" className={linkClass} onClick={handleLinkClick}>
             <FiHelpCircle className="w-4 h-4 shrink-0" />
             <span>Help</span>
@@ -147,6 +223,21 @@ export default function Sidebar({ isOpen = false, onClose }) {
             <FiSettings className="w-4 h-4 shrink-0" />
             <span>Settings</span>
           </NavLink>
+=======
+          {isAdmin && (
+            <>
+              <NavLink to="/dashboard/help" className={linkClass} onClick={handleLinkClick}>
+                <FiHelpCircle className="w-4 h-4 shrink-0" />
+                <span>Help</span>
+              </NavLink>
+
+              <NavLink to="/dashboard/settings" className={linkClass} onClick={handleLinkClick}>
+                <FiSettings className="w-4 h-4 shrink-0" />
+                <span>Settings</span>
+              </NavLink>
+            </>
+          )}
+>>>>>>> fetchapi
 
           <button
             type="button"
