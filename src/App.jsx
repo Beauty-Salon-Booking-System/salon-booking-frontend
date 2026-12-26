@@ -51,20 +51,18 @@ export default function App() {
       <Route element={<RoleRoute allow={['admin']} />}>
         <Route path="/dashboard" element={<MainLayout />}>
           <Route index element={<Dashboard />} />
-          <Route path="Receptionist" element={<Receptionist />} />
-          <Route path="Customers" element={<Customers />} />
-          <Route path="Appointment" element={<Appointment />} />
-          <Route path="Staff" element={<Staff />} />
-          <Route path="Package" element={<Package />} />
-          <Route path="Invoices" element={<Invoices />} />
-          <Route path="Payment" element={<Payment />} />
-
-          {/* Temporary Pages */}
-          <Route path="Service" element={<Services/>} />
-          <Route path="Report" element={<RevenueReport/>} />
+          <Route path="receptionist" element={<Receptionist />} />
+          <Route path="customers" element={<Customers />} />
+          <Route path="appointments" element={<Appointment />} />
+          <Route path="staff" element={<Staff />} />
+          <Route path="packages" element={<Package />} />
+          <Route path="invoices" element={<Invoices />} />
+          <Route path="payments" element={<Payment />} />
+          <Route path="services" element={<Services />} />
+          <Route path="reports" element={<RevenueReport />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="help" element={<h1>Help Page</h1>} />
-          <Route path="Settings" element={<SettingsPage/>} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -75,10 +73,14 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Customer & Shared Booking Pages */}
+      {/* Customer Booking Homepage (Public) */}
+      <Route path="/book" element={<MainLayouts />}>
+        <Route index element={<BookVisit />} />
+      </Route>
+
+      {/* Protected Customer Booking Routes */}
       <Route element={<RoleRoute allow={ALL_ROLES} />}>
         <Route path="/book" element={<MainLayouts />}>
-          <Route index element={<BookVisit />} />
           <Route path="my-appointments" element={<Myappointment />} />
         </Route>
       </Route>
