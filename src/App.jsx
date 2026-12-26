@@ -20,6 +20,7 @@ import Package from './pages/dashboard/Package.jsx'
 import Invoices from './pages/dashboard/Invoices.jsx'
 import Payment from './pages/dashboard/Payment.jsx'
 import Analytics from './pages/dashboard/Analytics.jsx'
+import Help from './pages/dashboard/Help.jsx'
 
 // Customer Booking Pages
 import BookVisit from './pages/public/BookVisit.jsx'
@@ -63,7 +64,7 @@ export default function App() {
           <Route path="Service" element={<Services/>} />
           <Route path="Report" element={<RevenueReport/>} />
           <Route path="analytics" element={<Analytics />} />
-          <Route path="help" element={<h1>Help Page</h1>} />
+          <Route path="help" element={<Help />} />
           <Route path="Settings" element={<SettingsPage/>} />
         </Route>
       </Route>
