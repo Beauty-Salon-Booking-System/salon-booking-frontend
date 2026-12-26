@@ -54,13 +54,13 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="receptionist" element={<Receptionist />} />
           <Route path="customers" element={<Customers />} />
-          <Route path="appointments" element={<Appointment />} />
+          <Route path="Appointment" element={<Appointment />} />
           <Route path="staff" element={<Staff />} />
-          <Route path="packages" element={<Package />} />
+          <Route path="Package" element={<Package />} />
           <Route path="invoices" element={<Invoices />} />
-          <Route path="payments" element={<Payment />} />
-          <Route path="services" element={<Services />} />
-          <Route path="reports" element={<RevenueReport />} />
+          <Route path="Payment" element={<Payment />} />
+          <Route path="Service" element={<Services />} />
+          <Route path="Report" element={<RevenueReport />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="help" element={<Help />} />
           <Route path="Settings" element={<SettingsPage/>} />
