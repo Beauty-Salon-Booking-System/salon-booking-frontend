@@ -31,6 +31,7 @@ import RoleRoute from './components/RoleRoute.jsx'
 import RevenueReport from './pages/dashboard/Report.jsx'
 import Services from './pages/dashboard/Service.jsx'
 import SettingsPage from './pages/dashboard/Settings.jsx'
+import Oursalon from './pages/public/Oursalon.jsx'
 
 const ALL_ROLES = ['admin', 'receptionist', 'stylist', 'customer']
 const STAFF_ROLES = ['admin', 'receptionist']
@@ -75,17 +76,14 @@ export default function App() {
       </Route>
 
       {/* Customer Booking Homepage (Public) */}
+      {/* Customer Booking Homepage (Public) + Protected Sub-routes */}
       <Route path="/book" element={<MainLayouts />}>
         <Route index element={<BookVisit />} />
-      </Route>
-
-      {/* Protected Customer Booking Routes */}
-      <Route element={<RoleRoute allow={ALL_ROLES} />}>
-        <Route path="/book" element={<MainLayouts />}>
+        <Route element={<RoleRoute allow={ALL_ROLES} />}>
           <Route path="my-appointments" element={<Myappointment />} />
+          <Route path='Oursalon' element={<Oursalon/>}/>
         </Route>
       </Route>
-
       {/* Unknown URLs */}
       <Route path="*" element={<h1>Page Not Found</h1>} />
     </Routes>

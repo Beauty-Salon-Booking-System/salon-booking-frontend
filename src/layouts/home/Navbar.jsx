@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { Bell, ChevronDown, Menu, X } from "lucide-react";
 import { clearAuth } from "../../utils/auth";
 
-const LINKS = ["Book a visit", "My appointments", "Our salon"];
 const ROLES = ["Customer", "Staff", "Admin"];
 
-// Brand colors taken from the design
 const C = {
   ink: "#26264a",
   brown: "#a26a3f",
@@ -14,6 +12,16 @@ const C = {
   blush: "#f5ebe7",
 };
 const serif = { fontFamily: "'Playfair Display', Georgia, serif" };
+
+const navLinkClass = ({ isActive }) =>
+  `relative flex h-full items-center text-sm focus:outline-none focus-visible:underline ${
+    isActive ? "font-semibold text-[#a26a3f]" : "font-medium text-[#26264a]"
+  }`;
+
+const mobileNavLinkClass = ({ isActive }) =>
+  `block w-full py-3 text-left text-sm font-medium ${
+    isActive ? "font-semibold text-[#a26a3f]" : "text-[#26264a]"
+  }`;
 
 function Dropdown({ label, trigger, triggerClass, triggerStyle, items, onSelect }) {
   const [open, setOpen] = useState(false);
@@ -57,7 +65,6 @@ function Dropdown({ label, trigger, triggerClass, triggerStyle, items, onSelect 
 }
 
 export default function Navbar({ userName = "Julia", avatarSrc, onNavigate }) {
-  const [active, setActive] = useState(LINKS[0]);
   const [role, setRole] = useState(ROLES[0]);
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -69,10 +76,9 @@ export default function Navbar({ userName = "Julia", avatarSrc, onNavigate }) {
     }
   };
 
-  const go = (link) => {
-    setActive(link);
+  const handleNavClick = (label) => {
     setMenuOpen(false);
-    onNavigate?.(link);
+    onNavigate?.(label);
   };
 
   return (
@@ -81,32 +87,47 @@ export default function Navbar({ userName = "Julia", avatarSrc, onNavigate }) {
 
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8 lg:px-12">
         {/* Logo */}
-        <a href="/" className="flex items-center gap-3 lg:gap-5">
-          <span className="text-3xl" style={serif}>Belly</span>
+        <NavLink to="/book" className="flex items-center gap-3 lg:gap-5">
+          <span className="text-3xl" style={serif}>
+            Belly
+          </span>
           <span className="hidden text-xs uppercase sm:inline" style={{ color: C.brown }}>
             Salon &amp; Wellness
           </span>
-        </a>
+        </NavLink>
 
         {/* Desktop links */}
         <nav className="hidden h-full items-center gap-10 lg:flex">
-          {LINKS.map((link) => (
-            <button
-              key={link}
-              type="button"
-              onClick={() => go(link)}
-              aria-current={active === link ? "page" : undefined}
-              className={`relative h-full text-sm focus:outline-none focus-visible:underline ${
-                active === link ? "font-semibold" : "font-medium"
-              }`}
-              style={{ color: active === link ? C.brown : C.ink }}
-            >
-              {link}
-              {active === link && (
-                <span className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: C.tan }} />
-              )}
-            </button>
-          ))}
+          <NavLink to="/book" end className={navLinkClass} onClick={() => handleNavClick("Book a visit")}>
+            {({ isActive }) => (
+              <>
+                Book a visit
+                {isActive && <span className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: C.tan }} />}
+              </>
+            )}
+          </NavLink>
+
+          <NavLink
+            to="/book/my-appointments"
+            className={navLinkClass}
+            onClick={() => handleNavClick("My appointments")}
+          >
+            {({ isActive }) => (
+              <>
+                My appointments
+                {isActive && <span className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: C.tan }} />}
+              </>
+            )}
+          </NavLink>
+
+          <NavLink to="/book/Oursalon" className={navLinkClass} onClick={() => handleNavClick("Our salon")}>
+            {({ isActive }) => (
+              <>
+                Our salon
+                {isActive && <span className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: C.tan }} />}
+              </>
+            )}
+          </NavLink>
         </nav>
 
         {/* Actions */}
@@ -163,17 +184,29 @@ export default function Navbar({ userName = "Julia", avatarSrc, onNavigate }) {
       {/* Mobile menu */}
       {menuOpen && (
         <nav className="border-t border-gray-100 px-4 py-2 lg:hidden">
-          {LINKS.map((link) => (
-            <button
-              key={link}
-              type="button"
-              onClick={() => go(link)}
-              className="block w-full py-3 text-left text-sm font-medium"
-              style={{ color: active === link ? C.brown : C.ink }}
-            >
-              {link}
-            </button>
-          ))}
+          <NavLink
+            to="/book"
+            end
+            className={mobileNavLinkClass}
+            onClick={() => handleNavClick("Book a visit")}
+          >
+            Book a visit
+          </NavLink>
+          <NavLink
+            to="/book/my-appointments"
+            className={mobileNavLinkClass}
+            onClick={() => handleNavClick("My appointments")}
+          >
+            My appointments
+          </NavLink>
+          <NavLink
+            to="/book#salon"
+            className={mobileNavLinkClass}
+            onClick={() => handleNavClick("Our salon")}
+          >
+            Our salon
+          </NavLink>
+
           <div className="flex gap-2 py-3 sm:hidden">
             {ROLES.map((r) => (
               <button
