@@ -4,9 +4,11 @@ import Footer from "./Footer";
 
 const MainLayouts = () => {
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <Navbar />
-      <main style={{ flex: 1 }}>
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-50">
+        <Navbar />
+      </header>
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />
