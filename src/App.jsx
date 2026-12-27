@@ -42,10 +42,7 @@ export default function App() {
     <Routes>
 
       {/* Default */}
-      <Route
-        path="/"
-        element={<Navigate to="/book" replace />}
-      />
+      <Route path="/" element={<Navigate to="/book" replace />} />
 
       {/* Authentication */}
       <Route path="/login" element={<DesignLogin />} />
@@ -54,7 +51,6 @@ export default function App() {
       {/* ================= ADMIN ================= */}
       <Route element={<RoleRoute allow={ADMIN} />}>
         <Route path="/dashboard" element={<MainLayout />}>
-
           <Route index element={<Dashboard />} />
           <Route path="receptionist" element={<Receptionist />} />
           <Route path="customers" element={<Customers />} />
@@ -68,14 +64,12 @@ export default function App() {
           <Route path="analytics" element={<Analytics />} />
           <Route path="help" element={<Help />} />
           <Route path="Settings" element={<SettingsPage />} />
-
         </Route>
       </Route>
 
       {/* ================= RECEPTIONIST ================= */}
       <Route element={<RoleRoute allow={RECEPTIONIST} />}>
         <Route path="/receptionist" element={<MainLayout />}>
-
           <Route index element={<Receptionist />} />
           <Route path="Appointment" element={<Appointment />} />
           <Route path="customers" element={<Customers />} />
@@ -83,53 +77,30 @@ export default function App() {
           <Route path="invoices" element={<Invoices />} />
           <Route path="Service" element={<Services />} />
           <Route path="staff" element={<Staff />} />
-
         </Route>
       </Route>
 
       {/* ================= STYLIST ================= */}
       <Route element={<RoleRoute allow={STYLIST} />}>
         <Route path="/stylist" element={<MainLayout />}>
-
-          <Route
-            index
-            element={<h1>Stylist Dashboard</h1>}
-          />
-
-          <Route
-            path="Appointment"
-            element={<Appointment />}
-          />
-
+          <Route index element={<h1>Stylist Dashboard</h1>} />
+          <Route path="Appointment" element={<Appointment />} />
         </Route>
       </Route>
 
       {/* ================= CUSTOMER ================= */}
       <Route path="/book" element={<MainLayouts />}>
-
-        {/* Public Pages */}
         <Route index element={<BookVisit />} />
-
-        <Route
-          path="Oursalon"
-          element={<Oursalon />}
-        />
+        <Route path="Oursalon" element={<Oursalon />} />
 
         {/* Customer Protected Pages */}
         <Route element={<RoleRoute allow={CUSTOMER} />}>
-          <Route
-            path="my-appointments"
-            element={<Myappointment />}
-          />
+          <Route path="my-appointments" element={<Myappointment />} />
         </Route>
-
       </Route>
 
       {/* Unknown URLs */}
-      <Route
-        path="*"
-        element={<h1>Page Not Found</h1>}
-      />
+      <Route path="*" element={<h1>Page Not Found</h1>} />
 
     </Routes>
   );
