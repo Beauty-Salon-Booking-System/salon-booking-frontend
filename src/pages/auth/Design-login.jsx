@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 function GoogleIcon() {
@@ -48,6 +48,7 @@ function SpinnerIcon() {
 
 function DesignLogin() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -60,6 +61,13 @@ function DesignLogin() {
   const { login, startSocialLogin } = useAuth();
   const navigate = useNavigate();
 
+  const fromState = location.state?.from;
+  const redirectQuery = searchParams.get("redirect");
+  const targetAfterLogin =
+    (typeof fromState === "string" ? fromState : fromState?.pathname) ||
+    redirectQuery ||
+    null;
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (isSubmitting || socialProvider) return;
@@ -68,24 +76,12 @@ function DesignLogin() {
 
     try {
       const result = await login({ email, password });
-      navigate(result.redirectTo || "/dashboard", { replace: true });
+      const destination = targetAfterLogin || result.redirectTo || "/dashboard";
+      navigate(destination, { replace: true });
     } catch (err) {
       setErrorMessage(err?.message || "Invalid email or password.");
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleSocialLogin = async (provider) => {
-    if (socialProvider || isSubmitting) return;
-    setErrorMessage("");
-    setSocialProvider(provider);
-
-    try {
-      await startSocialLogin(provider);
-    } catch (err) {
-      setErrorMessage(err?.message || `Unable to start ${provider} sign in.`);
-      setSocialProvider(null);
     }
   };
 
@@ -232,7 +228,7 @@ function DesignLogin() {
 
           <p className="mt-[22px] text-center text-[12.5px] text-[#777873]">
             Don&apos;t have an account?{" "}
-            <Link className="font-medium text-[#a44f3a] no-underline hover:underline" to="/register">
+            <Link className="font-medium text-[#a44f3a] no-underline hover:underline" to="/register" state={{ from: fromState }}>
               Create Account
             </Link>
           </p>

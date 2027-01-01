@@ -44,6 +44,7 @@ export default function App() {
 
       {/* Default */}
       <Route path="/" element={<Navigate to="/book" replace />} />
+      <Route path="/book-a-visit" element={<Navigate to="/book" replace />} />
 
       {/* Authentication */}
       <Route path="/login" element={<DesignLogin />} />
@@ -91,15 +92,14 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* ================= CUSTOMER ================= */}
+      {/* ================= CUSTOMER (Browse allowed, booking action guarded) ================= */}
       <Route path="/book" element={<MainLayouts />}>
         <Route index element={<BookVisit />} />
         <Route path="Oursalon" element={<Oursalon />} />
 
-        {/* Customer Protected Pages */}
-      <Route element={<RoleRoute allow={BOOK_MY_APPOINTMENTS} />}>
-        <Route path="my-appointments" element={<Myappointment />} />
-      </Route>
+        <Route element={<RoleRoute allow={BOOK_MY_APPOINTMENTS} />}>
+          <Route path="my-appointments" element={<Myappointment />} />
+        </Route>
       </Route>
 
       {/* Unknown URLs */}

@@ -1,18 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  FiBell,
-  FiChevronDown,
   FiCheck,
   FiArrowRight,
   FiArrowUpRight,
   FiX,
 } from 'react-icons/fi';
+import { useAuth } from '../../context/AuthContext';
+import { getServices } from '../../services/serviceApi';
 import StylistTimeStep, { STYLISTS } from './StylistTimeStep.jsx';
 import ReviewConfirmStep from './ReviewConfirmStep.jsx';
 
+const PENDING_BOOKING_KEY = 'belle_pending_booking_draft';
 const CATEGORIES = ['All services', 'Hair', 'Skin & facial', 'Nails', 'Wellness'];
 
-const SERVICES = [
+const FALLBACK_SERVICES = [
   {
     id: 1,
     title: 'Signature haircut',
@@ -77,23 +79,104 @@ const SERVICES = [
 
 const TAX_RATE = 0.05;
 
+function normalizeService(item, idx) {
+  return {
+    id: item.service_id ?? item.id ?? idx + 1,
+    title: item.service_name ?? item.title ?? item.name ?? 'Service',
+    description: item.description ?? '',
+    category: item.category ?? 'Hair',
+    duration: Number(item.duration ?? item.duration_minutes ?? 60),
+    price: Number(item.price ?? 0),
+    image: item.image_url ?? item.image ?? FALLBACK_SERVICES[0].image,
+  };
+}
+
 export default function BookVisit({ onNextStep }) {
-  const [activeTab, setActiveTab] = useState('Book a visit');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isAuthenticated } = useAuth();
+
+  const [servicesList, setServicesList] = useState(FALLBACK_SERVICES);
   const [step, setStep] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState('All services');
 
-  // Multi-select services & booking state
   const [selectedServiceIds, setSelectedServiceIds] = useState([1]);
   const [selectedStylistId, setSelectedStylistId] = useState('any');
   const [selectedDate, setSelectedDate] = useState('2026-12-12');
   const [selectedTime, setSelectedTime] = useState('10:00 AM');
-  const [customerName, setCustomerName] = useState('Julia Morgan');
+  const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [notes, setNotes] = useState('');
 
-  // Local confirmed bookings state
   const [confirmedBookings, setConfirmedBookings] = useState([]);
   const [isConfirmed, setIsConfirmed] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
+
+  // បំពេញឈ្មោះ/អ៊ីមែល ពី account ដែល login រួច
+  useEffect(() => {
+    if (!user) return;
+    setCustomerName((prev) => prev || user.full_name || user.name || '');
+    setCustomerEmail((prev) => prev || user.email || '');
+  }, [user]);
+
+  // ទាញ services ដែល active ពី API (បើបរាជ័យ ប្រើ FALLBACK_SERVICES)
+  useEffect(() => {
+    let active = true;
+    getServices({ page: 1, per_page: 50, is_active: true })
+      .then((payload) => {
+        if (!active) return;
+        const raw = Array.isArray(payload)
+          ? payload
+          : payload?.data ?? payload?.data?.data ?? [];
+        if (raw.length > 0) {
+          setServicesList(raw.map(normalizeService));
+        }
+      })
+      .catch(() => {
+        // រក្សា FALLBACK_SERVICES ដើម្បីកុំឱ្យទំព័រទទេពេល offline/cold start
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // ស្តារ draft booking ឡើងវិញបន្ទាប់ពី Customer Login / Register រួច
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(PENDING_BOOKING_KEY);
+      if (!saved) return;
+      const draft = JSON.parse(saved);
+      if (Array.isArray(draft.selectedServiceIds) && draft.selectedServiceIds.length > 0) {
+        setSelectedServiceIds(draft.selectedServiceIds);
+      }
+      if (draft.selectedStylistId) setSelectedStylistId(draft.selectedStylistId);
+      if (draft.selectedDate) setSelectedDate(draft.selectedDate);
+      if (draft.selectedTime) setSelectedTime(draft.selectedTime);
+      if (draft.notes) setNotes(draft.notes);
+      if (isAuthenticated) {
+        setStep(draft.step ?? 3);
+        setAuthNotice('បានចូលគណនីរួចរាល់ — សូមពិនិត្យ និងបញ្ជាក់ការកក់របស់អ្នក។');
+        sessionStorage.removeItem(PENDING_BOOKING_KEY);
+      }
+    } catch {
+      sessionStorage.removeItem(PENDING_BOOKING_KEY);
+    }
+  }, [isAuthenticated]);
+
+  const redirectToAuth = (targetStep = 3) => {
+    const draft = {
+      step: targetStep,
+      selectedServiceIds,
+      selectedStylistId,
+      selectedDate,
+      selectedTime,
+      notes,
+    };
+    sessionStorage.setItem(PENDING_BOOKING_KEY, JSON.stringify(draft));
+    navigate('/login', {
+      state: { from: location, reason: 'booking_auth_required' },
+    });
+  };
 
   const toggleService = (id) => {
     setSelectedServiceIds((prev) =>
@@ -101,14 +184,19 @@ export default function BookVisit({ onNextStep }) {
     );
   };
 
-  const filteredServices =
-    selectedCategory === 'All services'
-      ? SERVICES
-      : SERVICES.filter((service) => service.category === selectedCategory);
-
-  const selectedServices = SERVICES.filter((s) =>
-    selectedServiceIds.includes(s.id)
+  const filteredServices = useMemo(
+    () =>
+      selectedCategory === 'All services'
+        ? servicesList
+        : servicesList.filter((service) => service.category === selectedCategory),
+    [servicesList, selectedCategory]
   );
+
+  const selectedServices = useMemo(
+    () => servicesList.filter((s) => selectedServiceIds.includes(s.id)),
+    [servicesList, selectedServiceIds]
+  );
+
   const selectedStylist = STYLISTS.find((st) => st.id === selectedStylistId);
 
   useEffect(() => {
@@ -134,6 +222,13 @@ export default function BookVisit({ onNextStep }) {
   const handleConfirmBooking = (e) => {
     e.preventDefault();
 
+    if (!isAuthenticated) {
+      redirectToAuth(3);
+      return;
+    }
+
+    const displayName = customerName || user?.full_name || user?.name || 'Customer';
+
     const newBooking = {
       id: Date.now(),
       services: selectedServices,
@@ -142,7 +237,7 @@ export default function BookVisit({ onNextStep }) {
       stylistName: selectedStylist?.name,
       date: selectedDate,
       time: selectedTime,
-      customerName,
+      customerName: displayName,
       customerEmail,
       notes,
       totalDuration,
@@ -150,7 +245,7 @@ export default function BookVisit({ onNextStep }) {
       taxAmount,
       totalPrice,
       paymentMethod: 'Pay at the salon',
-      status: 'Confirmed',
+      status: 'Pending',
     };
 
     setConfirmedBookings((prev) => [newBooking, ...prev]);
@@ -160,19 +255,16 @@ export default function BookVisit({ onNextStep }) {
 
   const handleReset = () => {
     setIsConfirmed(false);
+    setAuthNotice('');
     setStep(1);
-    setSelectedServiceIds([1]);
+    setSelectedServiceIds(servicesList[0] ? [servicesList[0].id] : []);
     setNotes('');
   };
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#232028] flex flex-col justify-between font-sans">
       <div>
-        
-
-        {/* Main Content */}
         <main className="max-w-7xl mx-auto px-6 sm:px-10 pt-10 pb-16">
-          {/* Hero Heading */}
           <div className="max-w-xl">
             <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A9188] font-medium">
               {step === 3 ? 'Almost yours' : 'Your moment of care'}
@@ -189,6 +281,12 @@ export default function BookVisit({ onNextStep }) {
             </p>
           </div>
 
+          {authNotice && (
+            <div className="mt-6 rounded-xl border border-[#DCE7DF] bg-[#EBF3EE] px-4 py-3 text-xs text-[#2F5D3E]">
+              {authNotice}
+            </div>
+          )}
+
           {/* 3-Step Progress Bar */}
           <div className="mt-9 pb-5 border-b border-[#EDE7DF] grid grid-cols-3 gap-4 text-xs">
             <button
@@ -204,11 +302,7 @@ export default function BookVisit({ onNextStep }) {
               }`}
             >
               <span className="text-[#8C837A]">
-                {step > 1 ? (
-                  <FiCheck className="w-3.5 h-3.5 inline text-[#232028]" />
-                ) : (
-                  '01'
-                )}
+                {step > 1 ? <FiCheck className="w-3.5 h-3.5 inline text-[#232028]" /> : '01'}
               </span>
               <span>Select a service</span>
             </button>
@@ -226,11 +320,7 @@ export default function BookVisit({ onNextStep }) {
               }`}
             >
               <span className="text-[#8C837A]">
-                {step > 2 ? (
-                  <FiCheck className="w-3.5 h-3.5 inline text-[#232028]" />
-                ) : (
-                  '02'
-                )}
+                {step > 2 ? <FiCheck className="w-3.5 h-3.5 inline text-[#232028]" /> : '02'}
               </span>
               <span>Stylist &amp; time</span>
             </button>
@@ -257,10 +347,10 @@ export default function BookVisit({ onNextStep }) {
             <div className="mt-8 rounded-2xl bg-white border border-[#EDE7DF] p-7 max-w-xl shadow-xs">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF3EE] px-3 py-1 text-[11px] font-medium text-[#3B6E4C]">
                 <FiCheck className="w-3.5 h-3.5" />
-                Appointment confirmed
+                Appointment submitted
               </span>
               <h2 className="mt-3 font-serif text-2xl text-[#232028] font-normal">
-                We look forward to seeing you, {customerName}.
+                We look forward to seeing you, {confirmedBookings[0]?.customerName}.
               </h2>
               <p className="mt-1.5 text-xs text-[#8C837A]">
                 {selectedStylist?.name} &middot; {selectedDate} at {selectedTime}{' '}
@@ -319,7 +409,6 @@ export default function BookVisit({ onNextStep }) {
             </div>
           ) : (
             <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left Column */}
               <div className="lg:col-span-8">
                 {step === 1 && (
                   <>
@@ -351,9 +440,7 @@ export default function BookVisit({ onNextStep }) {
 
                     <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
                       {filteredServices.map((service) => {
-                        const isSelected = selectedServiceIds.includes(
-                          service.id
-                        );
+                        const isSelected = selectedServiceIds.includes(service.id);
                         return (
                           <div
                             key={service.id}
@@ -433,7 +520,6 @@ export default function BookVisit({ onNextStep }) {
                 )}
               </div>
 
-              {/* Right Column: Your Visit Summary & Policy */}
               <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-28">
                 <div className="rounded-2xl bg-white border border-[#EDE7DF] p-6 shadow-xs">
                   <div className="flex items-center justify-between">
@@ -516,7 +602,9 @@ export default function BookVisit({ onNextStep }) {
                           </span>
                         </div>
                         <p className="text-xs text-[#9A9188] mt-1">
-                          Stylist &amp; time selected next
+                          {isAuthenticated
+                            ? 'Signed in — ready to book'
+                            : 'Login or register required when confirming booking'}
                         </p>
                       </div>
                     </>
@@ -542,19 +630,24 @@ export default function BookVisit({ onNextStep }) {
                   {step === 2 && (
                     <button
                       type="button"
-                      disabled={
-                        !selectedStylistId || !selectedDate || !selectedTime
-                      }
-                      onClick={() => setStep(3)}
+                      disabled={!selectedStylistId || !selectedDate || !selectedTime}
+                      onClick={() => {
+                        if (!isAuthenticated) {
+                          redirectToAuth(3);
+                          return;
+                        }
+                        setStep(3);
+                      }}
                       className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#232028] px-4 py-3 text-xs font-medium text-white hover:bg-[#35313C] disabled:opacity-50 transition-colors cursor-pointer"
                     >
-                      <span>Review booking</span>
+                      <span>
+                        {isAuthenticated ? 'Review booking' : 'Login to continue booking'}
+                      </span>
                       <FiArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
 
-                {/* Cancellation Note */}
                 <div className="rounded-2xl bg-[#F4ECE8] p-5">
                   <h3 className="text-xs font-semibold text-[#232028]">
                     Beautifully flexible
@@ -570,7 +663,6 @@ export default function BookVisit({ onNextStep }) {
         </main>
       </div>
 
-      {/* Footer */}
       <footer className="border-t border-[#EDE7DF] py-6">
         <div className="max-w-7xl mx-auto px-6 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#9A9188]">
           <p>Thoughtful care. Expert hands. A beautiful you.</p>

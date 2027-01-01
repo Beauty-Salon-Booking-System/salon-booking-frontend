@@ -16,6 +16,7 @@ const inputClassName =
   "h-[47px] w-full rounded-lg border border-[#e5ded6] bg-white px-4 text-[14px] text-[#242424] outline-none transition placeholder:text-[#817a73] focus:border-[#b36851] focus:ring-[3px] focus:ring-[#a95b4520]";
 
 function RegisterPage() {
+  const location = useLocation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -30,6 +31,10 @@ function RegisterPage() {
 
   const { register } = useAuth();
   const navigate = useNavigate();
+
+  const fromState = location.state?.from;
+  const targetAfterRegister =
+    (typeof fromState === "string" ? fromState : fromState?.pathname) || null;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -57,11 +62,12 @@ function RegisterPage() {
       });
 
       if (result.token) {
-        navigate(result.redirectTo || "/dashboard", { replace: true });
+        const destination = targetAfterRegister || result.redirectTo || "/dashboard";
+        navigate(destination, { replace: true });
       } else {
         navigate("/login", {
           replace: true,
-          state: { registered: true, email: email.trim() },
+          state: { registered: true, email: email.trim(), from: fromState },
         });
       }
     } catch (err) {
@@ -238,7 +244,7 @@ function RegisterPage() {
 
           <p className="mt-[21px] text-center text-[12.5px] text-[#777873]">
             Already have an account?{" "}
-            <Link className="font-medium text-[#a44f3a] no-underline hover:underline" to="/login">
+            <Link className="font-medium text-[#a44f3a] no-underline hover:underline" to="/login" state={{ from: fromState }}>
               Sign in
             </Link>
           </p>
