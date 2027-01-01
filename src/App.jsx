@@ -36,7 +36,7 @@ const ALL_ROLES = ['admin', 'receptionist', 'stylist', 'customer']
 const STAFF_ROLES = ['admin', 'receptionist']
 
 export default function App() {
-  return (
+  return (  
     <Routes>
       {/* Default Page */}
       <Route path="/" element={<Navigate to="/book" replace />} />
