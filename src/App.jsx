@@ -36,6 +36,7 @@ const ADMIN = ["admin"];
 const RECEPTIONIST = ["receptionist"];
 const STYLIST = ["stylist"];
 const CUSTOMER = ["customer"];
+const BOOK_MY_APPOINTMENTS = ["customer", "stylist"];
 
 export default function App() {
   return (
@@ -83,8 +84,10 @@ export default function App() {
       {/* ================= STYLIST ================= */}
       <Route element={<RoleRoute allow={STYLIST} />}>
         <Route path="/stylist" element={<MainLayout />}>
-          <Route index element={<h1>Stylist Dashboard</h1>} />
+          <Route index element={<Appointment />} />
           <Route path="Appointment" element={<Appointment />} />
+          <Route path="my-appointments" element={<Myappointment />} />
+          <Route path="Service" element={<Services />} />
         </Route>
       </Route>
 
@@ -94,9 +97,9 @@ export default function App() {
         <Route path="Oursalon" element={<Oursalon />} />
 
         {/* Customer Protected Pages */}
-        <Route element={<RoleRoute allow={CUSTOMER} />}>
-          <Route path="my-appointments" element={<Myappointment />} />
-        </Route>
+      <Route element={<RoleRoute allow={BOOK_MY_APPOINTMENTS} />}>
+        <Route path="my-appointments" element={<Myappointment />} />
+      </Route>
       </Route>
 
       {/* Unknown URLs */}
