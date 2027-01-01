@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import {
   getServices,
   createService,
@@ -17,21 +17,49 @@ const EMPTY_FORM = {
 };
 
 function Services() {
-  const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const { canManageServices, isCustomer, role } = useAuth();
 
   const [services, setServices] = useState([]);
-  const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
+  const [meta, setMeta] = useState({
+    current_page: 1,
+    per_page: 15,
+    last_page: 1,
+    total: 0,
+  });
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+
+  const imagePreviewUrl = useMemo(() => {
+    if (form.image) {
+      return URL.createObjectURL(form.image);
+    }
+    return editingService?.image_url ?? "";
+  }, [form.image, editingService]);
+
+  useEffect(() => {
+    if (!form.image || !imagePreviewUrl) return;
+    return () => URL.revokeObjectURL(imagePreviewUrl);
+  }, [form.image, imagePreviewUrl]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPage(1);
+      setSearch(searchInput.trim());
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   const fetchServices = useCallback(async () => {
     try {
@@ -41,7 +69,8 @@ function Services() {
       const payload = await getServices({
         page,
         per_page: 15,
-        ...(search.trim() ? { search: search.trim() } : {}),
+        ...(isCustomer ? { is_active: true } : {}),
+        ...(search ? { search } : {}),
       });
 
       const list = Array.isArray(payload)
@@ -51,58 +80,80 @@ function Services() {
       setServices(list);
       setMeta({
         current_page: payload?.meta?.current_page ?? page,
+        per_page: payload?.meta?.per_page ?? 15,
         last_page: payload?.meta?.last_page ?? 1,
         total: payload?.meta?.total ?? list.length,
       });
     } catch (err) {
-      const msg =
+      setError(
         err?.response?.data?.message ||
-        err?.message ||
-        "Failed to fetch services.";
-      setError(msg);
+          err?.message ||
+          "Failed to fetch services."
+      );
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, isCustomer]);
 
   useEffect(() => {
     fetchServices();
-  }, [fetchServices]);
+  }, [fetchServices, refreshKey]);
 
   const openCreateModal = () => {
+    if (!canManageServices) return;
     setEditingService(null);
     setForm(EMPTY_FORM);
+    setFormError("");
     setModalOpen(true);
   };
 
   const openEditModal = (service) => {
+    if (!canManageServices) return;
     setEditingService(service);
     setForm({
       service_name: service.service_name ?? service.name ?? "",
       description: service.description ?? "",
       duration: service.duration ?? service.duration_minutes ?? 60,
       price: service.price ?? "",
-      is_active: service.is_active ?? true,
+      is_active: Boolean(service.is_active ?? true),
       image: null,
     });
+    setFormError("");
     setModalOpen(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!canManageServices) return;
+
+    const numericDuration = Number(form.duration);
+    const numericPrice = Number(form.price);
+
+    if (!Number.isFinite(numericDuration) || numericDuration < 5) {
+      setFormError("Duration must be at least 5 minutes.");
+      return;
+    }
+
+    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+      setFormError("Price must be a valid number (0 or higher).");
+      return;
+    }
+
     try {
       setSubmitting(true);
-      setError("");
+      setFormError("");
 
       const fd = new FormData();
       fd.append("service_name", form.service_name.trim());
       fd.append("description", form.description ?? "");
-      fd.append("duration", String(Number(form.duration)));
-      fd.append("price", Number(form.price).toFixed(2));
+      fd.append("duration", String(Math.round(numericDuration)));
+      fd.append("price", numericPrice.toFixed(2));
       fd.append("is_active", form.is_active ? "1" : "0");
       if (form.image) {
         fd.append("image", form.image);
       }
+
+      const isCreate = !editingService;
 
       if (editingService) {
         const id = editingService.service_id ?? editingService.id;
@@ -112,13 +163,22 @@ function Services() {
       }
 
       setModalOpen(false);
-      await fetchServices();
+      setForm(EMPTY_FORM);
+
+      if (isCreate) {
+        setSearchInput("");
+        setSearch("");
+        setPage(1);
+        setRefreshKey((key) => key + 1);
+      } else {
+        await fetchServices();
+      }
     } catch (err) {
       const apiErrors = err?.response?.data?.errors;
       const firstValidation = apiErrors
         ? Object.values(apiErrors).flat()[0]
         : null;
-      setError(
+      setFormError(
         firstValidation ||
           err?.response?.data?.message ||
           err?.message ||
@@ -130,6 +190,7 @@ function Services() {
   };
 
   const handleDeactivate = async (service) => {
+    if (!canManageServices) return;
     const id = service.service_id ?? service.id;
     if (!id) return;
 
@@ -156,22 +217,20 @@ function Services() {
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-stone-500">
             Manage your salon services ({meta.total})
+            {role ? ` • Role: ${role}` : ""}
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2.5">
           <input
             type="text"
-            value={search}
-            onChange={(e) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search service..."
             className="rounded-[10px] border border-gray-300 bg-white px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-[#855A33]"
           />
 
-          {isAdmin && (
+          {canManageServices && (
             <button
               type="button"
               onClick={openCreateModal}
@@ -202,7 +261,7 @@ function Services() {
         </div>
       )}
 
-      {!loading && !error && (
+      {!loading && (
         <div className="w-full overflow-hidden rounded-[12px] border border-gray-200 bg-white">
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs sm:text-sm text-stone-700">
@@ -214,7 +273,9 @@ function Services() {
                   <th className="px-5 py-4">Duration</th>
                   <th className="px-5 py-4 text-right">Price</th>
                   <th className="px-5 py-4 text-center">Status</th>
-                  {isAdmin && <th className="px-5 py-4 text-center">Actions</th>}
+                  {canManageServices && (
+                    <th className="px-5 py-4 text-center">Actions</th>
+                  )}
                 </tr>
               </thead>
 
@@ -222,12 +283,15 @@ function Services() {
                 {services.length > 0 ? (
                   services.map((service, index) => {
                     const rowId = service.service_id ?? service.id ?? index;
-                    const active = service.is_active ?? true;
+                    const active = Boolean(service.is_active ?? true);
 
                     return (
-                      <tr key={rowId} className="transition-colors hover:bg-[#FAF7F5]">
+                      <tr
+                        key={rowId}
+                        className="transition-colors hover:bg-[#FAF7F5]"
+                      >
                         <td className="whitespace-nowrap px-5 py-4 font-medium text-stone-500">
-                          {(meta.current_page - 1) * 15 + index + 1}
+                          {(meta.current_page - 1) * meta.per_page + index + 1}
                         </td>
 
                         <td className="whitespace-nowrap px-5 py-4">
@@ -238,7 +302,9 @@ function Services() {
                               className="h-10 w-10 rounded-lg object-cover border border-gray-200"
                             />
                           ) : (
-                            <span className="text-xs text-stone-400">No image</span>
+                            <span className="text-xs text-stone-400">
+                              No image
+                            </span>
                           )}
                         </td>
 
@@ -247,7 +313,8 @@ function Services() {
                         </td>
 
                         <td className="whitespace-nowrap px-5 py-4 text-stone-600">
-                          {service.duration ?? service.duration_minutes ?? "N/A"} min
+                          {service.duration ?? service.duration_minutes ?? "N/A"}{" "}
+                          min
                         </td>
 
                         <td className="whitespace-nowrap px-5 py-4 text-right font-semibold text-stone-900">
@@ -266,7 +333,7 @@ function Services() {
                           </span>
                         </td>
 
-                        {isAdmin && (
+                        {canManageServices && (
                           <td className="whitespace-nowrap px-5 py-4 text-center">
                             <div className="inline-flex items-center gap-2">
                               <button
@@ -292,10 +359,21 @@ function Services() {
                 ) : (
                   <tr>
                     <td
-                      colSpan={isAdmin ? 7 : 6}
+                      colSpan={canManageServices ? 7 : 6}
                       className="px-5 py-10 text-center text-xs sm:text-sm text-stone-500"
                     >
-                      No services found.
+                      <div className="flex flex-col items-center gap-3">
+                        <span>No services found.</span>
+                        {canManageServices && (
+                          <button
+                            type="button"
+                            onClick={openCreateModal}
+                            className="rounded-[10px] bg-[#855A33] px-4 py-2 text-xs sm:text-sm font-medium text-white transition hover:bg-[#704927]"
+                          >
+                            + Add Service
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -303,7 +381,6 @@ function Services() {
             </table>
           </div>
 
-          {/* Pagination */}
           {meta.last_page > 1 && (
             <div className="flex items-center justify-between border-t border-gray-200 px-5 py-3 text-xs sm:text-sm">
               <span className="text-stone-500">
@@ -321,7 +398,9 @@ function Services() {
                 <button
                   type="button"
                   disabled={meta.current_page >= meta.last_page}
-                  onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
+                  onClick={() =>
+                    setPage((p) => Math.min(meta.last_page, p + 1))
+                  }
                   className="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-50"
                 >
                   Next
@@ -333,7 +412,7 @@ function Services() {
       )}
 
       {/* Create / Edit Modal */}
-      {modalOpen && isAdmin && (
+      {modalOpen && canManageServices && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <form
             onSubmit={handleSubmit}
@@ -343,12 +422,20 @@ function Services() {
               {editingService ? "Edit Service" : "Add Service"}
             </h2>
 
+            {formError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {formError}
+              </div>
+            )}
+
             <input
               type="text"
               required
               placeholder="Service name"
               value={form.service_name}
-              onChange={(e) => setForm({ ...form, service_name: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, service_name: e.target.value })
+              }
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
 
@@ -356,7 +443,9 @@ function Services() {
               rows={2}
               placeholder="Description"
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
 
@@ -383,20 +472,31 @@ function Services() {
               />
             </div>
 
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) =>
-                setForm({ ...form, image: e.target.files?.[0] ?? null })
-              }
-              className="w-full text-xs text-stone-600"
-            />
+            <div className="space-y-2">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) =>
+                  setForm({ ...form, image: e.target.files?.[0] ?? null })
+                }
+                className="w-full text-xs text-stone-600"
+              />
+              {imagePreviewUrl && (
+                <img
+                  src={imagePreviewUrl}
+                  alt="Preview"
+                  className="h-20 w-20 rounded-lg border border-gray-200 object-cover"
+                />
+              )}
+            </div>
 
             <label className="flex items-center gap-2 text-sm text-stone-700">
               <input
                 type="checkbox"
                 checked={form.is_active}
-                onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                onChange={(e) =>
+                  setForm({ ...form, is_active: e.target.checked })
+                }
               />
               Active service
             </label>
