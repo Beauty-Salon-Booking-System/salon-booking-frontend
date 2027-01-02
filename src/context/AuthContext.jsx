@@ -12,14 +12,6 @@ export const ROLES = Object.freeze({
   CUSTOMER: "customer",
 });
 
-const ADMIN_ROLES = new Set([
-  "admin",
-  "super_admin",
-  "super admin",
-  "add admin",
-  "add_admin",
-]);
-
 function extractRole(user) {
   if (!user) return "";
   if (typeof user.role === "string") return user.role;
@@ -41,9 +33,7 @@ function normalizeRoleName(rawRole) {
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
 
-  if (ADMIN_ROLES.has(String(rawRole ?? "").trim().toLowerCase())) {
-    return ROLES.ADMIN;
-  }
+  if (cleaned === ROLES.ADMIN) return ROLES.ADMIN;
   if (cleaned === "receptionist") return ROLES.RECEPTIONIST;
   if (cleaned === "stylist") return ROLES.STYLIST;
   if (cleaned === "customer") return ROLES.CUSTOMER;

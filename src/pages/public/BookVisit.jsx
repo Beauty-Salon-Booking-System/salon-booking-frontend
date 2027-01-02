@@ -21,14 +21,13 @@ import {
   submitBookingAppointment,
 } from "../../services/bookvisit";
 
-const PENDING_BOOKING_KEY = "belle_pending_booking_draft";
 const CATEGORIES = ["All services", "Hair", "Skin & facial", "Nails", "Wellness"];
 const TAX_RATE = 0.05;
 
 function normalizeService(item, idx) {
   const rawId = item.service_id ?? item.id;
   const parsedId = rawId != null ? Number(rawId) : NaN;
-  const validId = !Number.isNaN(parsedId) && parsedId > 0 ? parsedId : null;
+  const validId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
 
   return {
     id: validId ?? `svc-${idx}`,
@@ -45,7 +44,7 @@ function normalizeService(item, idx) {
 function normalizeStylist(item, idx) {
   const rawId = item.stylist_id ?? item.id;
   const parsedId = rawId != null ? Number(rawId) : NaN;
-  const validId = !Number.isNaN(parsedId) && parsedId > 0 ? parsedId : null;
+  const validId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
 
   return {
     id: validId ?? `sty-${idx}`,
@@ -385,6 +384,7 @@ export default function BookVisit({ onNextStep }) {
   const [servicesList, setServicesList] = useState([]);
   const [stylistsList, setStylistsList] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const [stylistsLoading, setStylistsLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
   const [customers, setCustomers] = useState([]);
   const [customersLoading, setCustomersLoading] = useState(false);
@@ -413,7 +413,6 @@ export default function BookVisit({ onNextStep }) {
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [authNotice, setAuthNotice] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -472,43 +471,6 @@ export default function BookVisit({ onNextStep }) {
     return () => clearTimeout(request);
   }, [loadCatalog]);
 
-  // Restore a pending booking only after the server catalog is ready.
-  useEffect(() => {
-    if (!isAuthenticated || catalogLoading) return;
-    const restoreTimer = setTimeout(() => {
-      try {
-        const saved = sessionStorage.getItem(PENDING_BOOKING_KEY);
-        if (!saved) return;
-        const draft = JSON.parse(saved);
-
-        if (Array.isArray(draft.selectedServiceIds) && draft.selectedServiceIds.length > 0) {
-          const validServiceIds = new Set(servicesList.map((service) => service.apiId));
-          const restoredIds = draft.selectedServiceIds
-            .map(Number)
-            .filter((id) => validServiceIds.has(id));
-          if (restoredIds.length > 0) setSelectedServiceIds([restoredIds[0]]);
-        }
-        if (draft.selectedStylistId) {
-          const validStylistIds = new Set(stylistsList.map((stylist) => String(stylist.apiId)));
-          if (validStylistIds.has(String(draft.selectedStylistId))) {
-            setSelectedStylistId(String(draft.selectedStylistId));
-          }
-        }
-        if (draft.selectedDate) setSelectedDate(draft.selectedDate);
-        if (draft.selectedTime) setSelectedTime(String(draft.selectedTime).slice(0, 5));
-        if (draft.notes) setNotes(draft.notes);
-        if (canChooseCustomer && draft.customerId) setCustomerId(String(draft.customerId));
-
-        setStep(draft.step ?? 3);
-        setAuthNotice("Signed in. Review the restored booking details before confirming.");
-        sessionStorage.removeItem(PENDING_BOOKING_KEY);
-      } catch {
-        sessionStorage.removeItem(PENDING_BOOKING_KEY);
-      }
-    }, 0);
-    return () => clearTimeout(restoreTimer);
-  }, [isAuthenticated, catalogLoading, servicesList, stylistsList, canChooseCustomer]);
-
   useEffect(() => {
     if (!canChooseCustomer || !isAuthenticated) return;
     let active = true;
@@ -550,6 +512,37 @@ export default function BookVisit({ onNextStep }) {
   const selectedStylistApiId = selectedStylist?.apiId ?? null;
 
   useEffect(() => {
+    if (!primaryServiceApiId || catalogLoading) return;
+    let active = true;
+    const request = setTimeout(() => {
+      setStylistsLoading(true);
+      fetchBookingStylists({ service_id: primaryServiceApiId })
+        .then((payload) => {
+          if (!active) return;
+          const compatible = payload.map(normalizeStylist).filter((stylist) => stylist.apiId != null && stylist.isActive);
+          setStylistsList(compatible);
+          setSelectedStylistId((current) =>
+            compatible.some((stylist) => String(stylist.apiId) === String(current))
+              ? String(current)
+              : String(compatible[0]?.apiId ?? "")
+          );
+        })
+        .catch((error) => {
+          if (active) {
+            setStylistsList([]);
+            setSelectedStylistId("");
+            setSlotsError(error?.message || "Could not load specialists for this service. Please retry.");
+          }
+        })
+        .finally(() => {
+          if (active) setStylistsLoading(false);
+        });
+    }, 0);
+    return () => { active = false; clearTimeout(request); };
+  }, [primaryServiceApiId, catalogLoading]);
+
+  useEffect(() => {
+    if (stylistsLoading) return;
     if (!primaryServiceApiId || !selectedStylistApiId || !selectedDate) {
       const clearTimer = setTimeout(() => { setSlots([]); }, 0);
       return () => clearTimeout(clearTimer);
@@ -594,21 +587,11 @@ export default function BookVisit({ onNextStep }) {
       active = false;
       clearTimeout(request);
     };
-  }, [primaryServiceApiId, selectedStylistApiId, selectedDate, slotsRequestKey]);
+  }, [primaryServiceApiId, selectedStylistApiId, selectedDate, slotsRequestKey, stylistsLoading]);
 
   const redirectToAuth = (targetStep = 3) => {
-    const draft = {
-      step: targetStep,
-      selectedServiceIds,
-      selectedStylistId,
-      selectedDate,
-      selectedTime,
-      notes,
-      customerId,
-    };
-    sessionStorage.setItem(PENDING_BOOKING_KEY, JSON.stringify(draft));
     navigate("/login", {
-      state: { from: location, reason: "booking_auth_required" },
+      state: { from: location, reason: "booking_auth_required", step: targetStep },
     });
   };
 
@@ -658,14 +641,15 @@ export default function BookVisit({ onNextStep }) {
       return;
     }
 
-    const inferredCustomerId = user?.customer_id ?? user?.customer?.customer_id ?? "";
-    const bookingCustomerId = canChooseCustomer ? customerId : inferredCustomerId;
-    if (!bookingCustomerId || !Number.isInteger(Number(bookingCustomerId)) || Number(bookingCustomerId) < 1) {
+    const bookingCustomerId = Number(customerId);
+    if (canChooseCustomer && (!Number.isInteger(bookingCustomerId) || bookingCustomerId < 1)) {
       setSubmitError(
-        canChooseCustomer
-          ? "Select a customer before confirming this appointment."
-          : "Your account is not linked to a customer profile yet. Contact the salon to complete your profile."
+        "Select a customer before confirming this appointment."
       );
+      return;
+    }
+    if (!selectedTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(selectedTime)) {
+      setSubmitError("Choose an available appointment time before confirming.");
       return;
     }
 
@@ -674,9 +658,9 @@ export default function BookVisit({ onNextStep }) {
 
     try {
       const created = await submitBookingAppointment({
-        customer_id: Number(bookingCustomerId),
-        service_id: primaryServiceApiId,
-        stylist_id: selectedStylistApiId,
+        ...(canChooseCustomer ? { customer_id: bookingCustomerId } : {}),
+        service_id: Number(primaryServiceApiId),
+        stylist_id: Number(selectedStylistApiId),
         appointment_date: selectedDate,
         start_time: selectedTime,
         notes: notes.trim() || undefined,
@@ -725,7 +709,6 @@ export default function BookVisit({ onNextStep }) {
 
   const handleReset = () => {
     setIsConfirmed(false);
-    setAuthNotice("");
     setSubmitError("");
     setStep(1);
     setSelectedServiceIds(servicesList[0] ? [servicesList[0].apiId] : []);
@@ -764,12 +747,6 @@ export default function BookVisit({ onNextStep }) {
               <span>{catalogLoading ? "Syncing..." : "Refresh catalog"}</span>
             </button>
           </div>
-
-          {authNotice && (
-            <div className="mt-6 rounded-xl border border-[#DCE7DF] bg-[#EBF3EE] px-4 py-3 text-xs text-[#2F5D3E]">
-              {authNotice}
-            </div>
-          )}
 
           {catalogError && (
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
@@ -993,7 +970,7 @@ export default function BookVisit({ onNextStep }) {
                 {step === 2 && (
                   <StylistTimeStepInline
                     stylists={stylistsList}
-                    loadingCatalog={catalogLoading}
+                    loadingCatalog={catalogLoading || stylistsLoading}
                     selectedStylistId={selectedStylistId}
                     onSelectStylist={(id) => {
                       setSelectedStylistId(id);
@@ -1013,7 +990,21 @@ export default function BookVisit({ onNextStep }) {
                     slots={slots}
                     slotsLoading={slotsLoading}
                     slotsError={slotsError}
-                    onRetrySlots={() => setSlotsRequestKey((key) => key + 1)}
+                    onRetrySlots={() => {
+                      if (primaryServiceApiId) {
+                        setStylistsLoading(true);
+                        fetchBookingStylists({ service_id: primaryServiceApiId })
+                          .then((payload) => {
+                            const compatible = payload.map(normalizeStylist).filter((stylist) => stylist.apiId != null && stylist.isActive);
+                            setStylistsList(compatible);
+                            setSelectedStylistId((current) => compatible.some((stylist) => String(stylist.apiId) === String(current)) ? String(current) : String(compatible[0]?.apiId ?? ""));
+                            setSlotsError("");
+                          })
+                          .catch((error) => setSlotsError(error?.message || "Could not load specialists for this service. Please retry."))
+                          .finally(() => setStylistsLoading(false));
+                      }
+                      setSlotsRequestKey((key) => key + 1);
+                    }}
                     onBack={() => setStep(1)}
                     onNext={() => {
                       if (!isAuthenticated) {

@@ -120,7 +120,8 @@ function StaffCard({ member, isAdmin, onEdit, onDeactivate, onOpenHours }) {
 }
 
 export default function StaffPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isReceptionist } = useAuth();
+  const canCreateStaff = isAdmin || isReceptionist;
 
   const [staff, setStaff] = useState([]);
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
@@ -313,7 +314,7 @@ export default function StaffPage() {
           </p>
         </div>
 
-        {isAdmin && (
+        {canCreateStaff && (
           <button
             type="button"
             onClick={openCreateModal}
@@ -392,7 +393,7 @@ export default function StaffPage() {
       )}
 
       {/* Create / Edit Stylist Modal */}
-      {modalOpen && isAdmin && (
+      {modalOpen && canCreateStaff && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <form
             onSubmit={handleSaveStaff}

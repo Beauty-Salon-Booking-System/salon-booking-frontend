@@ -23,15 +23,18 @@ export async function fetchBookingServices(params = {}) {
 }
 
 export async function fetchBookingStylists(params = {}) {
-  const payload = await getStaff({ page: 1, per_page: 50, ...params });
+  const payload = await getStaff({ page: 1, per_page: 100, ...params });
   return toArray(payload, ["stylists", "staff"]);
 }
 
 export async function fetchBookingSlots({ serviceId, stylistId, date }) {
-  if (!serviceId || !stylistId || !date) return [];
+  const verifiedServiceId = Number(serviceId);
+  const verifiedStylistId = Number(stylistId);
+  if (!Number.isInteger(verifiedServiceId) || verifiedServiceId < 1 ||
+      !Number.isInteger(verifiedStylistId) || verifiedStylistId < 1 || !date) return [];
   const payload = await getAvailability({
-    service_id: Number(serviceId),
-    stylist_id: Number(stylistId),
+    service_id: verifiedServiceId,
+    stylist_id: verifiedStylistId,
     date,
   });
   const data = payload?.data ?? payload ?? {};
@@ -50,6 +53,22 @@ export async function fetchBookingSlots({ serviceId, stylistId, date }) {
 }
 
 export async function submitBookingAppointment(payload) {
-  const res = await createAppointment(payload);
+  const serviceId = Number(payload?.service_id);
+  const stylistId = Number(payload?.stylist_id);
+  const customerId = payload?.customer_id == null ? null : Number(payload.customer_id);
+  if (!Number.isInteger(serviceId) || serviceId < 1 || !Number.isInteger(stylistId) || stylistId < 1) {
+    throw new Error("Choose a valid service and stylist before booking.");
+  }
+  if (customerId != null && (!Number.isInteger(customerId) || customerId < 1)) {
+    throw new Error("Choose a valid customer before booking.");
+  }
+  const res = await createAppointment({
+    ...(customerId == null ? {} : { customer_id: customerId }),
+    service_id: serviceId,
+    stylist_id: stylistId,
+    appointment_date: payload.appointment_date,
+    start_time: payload.start_time,
+    ...(payload.notes ? { notes: payload.notes } : {}),
+  });
   return res?.data?.appointment ?? res?.data ?? res?.appointment ?? res;
 }
