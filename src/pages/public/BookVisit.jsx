@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   FiCheck,
@@ -42,16 +42,20 @@ function normalizeService(item, idx) {
 }
 
 function normalizeStylist(item, idx) {
-  const rawId = item.stylist_id ?? item.id;
+  const rawId = item.stylist_id ?? item.id ?? item.user_id;
   const parsedId = rawId != null ? Number(rawId) : NaN;
   const validId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
+  const rawActive = item.is_active ?? item.active ?? item.status;
+  const isActive = rawActive == null
+    ? true
+    : rawActive === true || rawActive === 1 || rawActive === "1" || String(rawActive).toLowerCase() === "active";
 
   return {
     id: validId ?? `sty-${idx}`,
     apiId: validId,
-    name: item.full_name ?? item.name ?? `Stylist #${idx + 1}`,
-    skills: item.skills ?? item.specialty ?? "Specialist",
-    isActive: Boolean(item.is_active ?? true),
+    name: item.full_name ?? item.name ?? item.user?.full_name ?? item.user?.name ?? `Stylist #${idx + 1}`,
+    skills: item.skills ?? item.specialty ?? item.user?.specialty ?? "Specialist",
+    isActive,
   };
 }
 
@@ -383,6 +387,7 @@ export default function BookVisit({ onNextStep }) {
 
   const [servicesList, setServicesList] = useState([]);
   const [stylistsList, setStylistsList] = useState([]);
+  const allActiveStylists = useRef([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [stylistsLoading, setStylistsLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
@@ -439,6 +444,7 @@ export default function BookVisit({ onNextStep }) {
         .filter((s) => s.apiId != null && s.isActive);
 
       setServicesList(normalizedSvc);
+      allActiveStylists.current = normalizedSty;
       setStylistsList(normalizedSty);
 
       setSelectedServiceIds((prev) => {
@@ -456,6 +462,7 @@ export default function BookVisit({ onNextStep }) {
     } catch (err) {
       setServicesList([]);
       setStylistsList([]);
+      allActiveStylists.current = [];
       setCatalogError(
         err?.response?.data?.message ||
           err?.message ||
@@ -520,17 +527,26 @@ export default function BookVisit({ onNextStep }) {
         .then((payload) => {
           if (!active) return;
           const compatible = payload.map(normalizeStylist).filter((stylist) => stylist.apiId != null && stylist.isActive);
-          setStylistsList(compatible);
+          // Some API deployments ignore service_id or return an empty filtered
+          // list. Keep the active catalog available so customers can still
+          // choose a stylist; availability remains validated by the server.
+          const choices = compatible.length > 0 ? compatible : allActiveStylists.current;
+          setStylistsList(choices);
           setSelectedStylistId((current) =>
-            compatible.some((stylist) => String(stylist.apiId) === String(current))
+            choices.some((stylist) => String(stylist.apiId) === String(current))
               ? String(current)
-              : String(compatible[0]?.apiId ?? "")
+              : String(choices[0]?.apiId ?? "")
           );
         })
         .catch((error) => {
           if (active) {
-            setStylistsList([]);
-            setSelectedStylistId("");
+            const fallback = allActiveStylists.current;
+            setStylistsList(fallback);
+            setSelectedStylistId((current) =>
+              fallback.some((stylist) => String(stylist.apiId) === String(current))
+                ? String(current)
+                : String(fallback[0]?.apiId ?? "")
+            );
             setSlotsError(error?.message || "Could not load specialists for this service. Please retry.");
           }
         })
@@ -996,11 +1012,17 @@ export default function BookVisit({ onNextStep }) {
                         fetchBookingStylists({ service_id: primaryServiceApiId })
                           .then((payload) => {
                             const compatible = payload.map(normalizeStylist).filter((stylist) => stylist.apiId != null && stylist.isActive);
-                            setStylistsList(compatible);
-                            setSelectedStylistId((current) => compatible.some((stylist) => String(stylist.apiId) === String(current)) ? String(current) : String(compatible[0]?.apiId ?? ""));
+                            const choices = compatible.length > 0 ? compatible : allActiveStylists.current;
+                            setStylistsList(choices);
+                            setSelectedStylistId((current) => choices.some((stylist) => String(stylist.apiId) === String(current)) ? String(current) : String(choices[0]?.apiId ?? ""));
                             setSlotsError("");
                           })
-                          .catch((error) => setSlotsError(error?.message || "Could not load specialists for this service. Please retry."))
+                          .catch(() => {
+                            const fallback = allActiveStylists.current;
+                            setStylistsList(fallback);
+                            setSelectedStylistId((current) => fallback.some((stylist) => String(stylist.apiId) === String(current)) ? String(current) : String(fallback[0]?.apiId ?? ""));
+                            setSlotsError("");
+                          })
                           .finally(() => setStylistsLoading(false));
                       }
                       setSlotsRequestKey((key) => key + 1);

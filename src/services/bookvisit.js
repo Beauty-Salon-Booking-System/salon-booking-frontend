@@ -3,12 +3,19 @@ import { getStaff } from "./Staffapi";
 import { getAvailability, createAppointment } from "./appointmentApi";
 
 const toArray = (payload, keys = []) => {
-  if (Array.isArray(payload)) return payload;
-  for (const key of keys) {
-    if (Array.isArray(payload?.[key])) return payload[key];
+  const pending = [payload];
+  const seen = new Set();
+  while (pending.length) {
+    const value = pending.shift();
+    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    seen.add(value);
+    if (Array.isArray(value)) return value;
+    for (const key of keys) {
+      if (Array.isArray(value[key])) return value[key];
+      if (value[key] && typeof value[key] === "object") pending.push(value[key]);
+    }
+    if (value.data && typeof value.data === "object") pending.push(value.data);
   }
-  if (Array.isArray(payload?.data)) return payload.data;
-  if (Array.isArray(payload?.data?.data)) return payload.data.data;
   return [];
 };
 
