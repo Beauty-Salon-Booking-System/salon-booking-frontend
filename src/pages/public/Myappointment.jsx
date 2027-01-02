@@ -1,153 +1,67 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  FiArrowUpRight,
-  FiCalendar,
-  FiCheck,
-  FiClock,
-  FiMapPin,
-  FiPlus,
-  FiUser,
-  FiX,
-} from 'react-icons/fi';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { FiCalendar, FiCheck, FiClock, FiPlus, FiRefreshCw } from "react-icons/fi";
+import { cancelAppointment as cancelAppointmentRequest, getAppointments } from "../../services/appointmentApi";
+import { toLocalDateISO } from "../../utils/date";
 
-const UPCOMING_APPOINTMENTS = [
-  {
-    id: 'haircut',
-    month: 'NOV',
-    day: '24',
-    service: 'Signature haircut',
-    date: 'Tuesday, November 24',
-    time: '10:00 – 11:00 AM',
-    stylist: 'Sophie Bennett',
-    duration: '60 minutes',
-    location: 'Belle, Riverside',
-    price: '$52.50',
-    image:
-      'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=320&h=240&q=80',
-  },
-  {
-    id: 'facial',
-    month: 'DEC',
-    day: '02',
-    service: 'Radiance facial',
-    date: 'Wednesday, December 2',
-    time: '2:00 – 3:00 PM',
-    stylist: 'Mia Chen',
-    duration: '60 minutes',
-    location: 'Belle, Riverside',
-    price: '$78.75',
-    image:
-      'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=320&h=240&q=80',
-  },
-];
+function appointmentId(appointment) {
+  return appointment?.appointment_id ?? appointment?.id;
+}
 
-const PAST_APPOINTMENTS = [
-  {
-    id: 'manicure',
-    service: 'Classic manicure',
-    date: 'Nov 5, 2026',
-    stylist: 'Ava Wilson',
-    price: '$36.75',
-  },
-  {
-    id: 'massage',
-    service: 'Relaxation massage',
-    date: 'Oct 21, 2026',
-    stylist: 'Mia Chen',
-    price: '$89.25',
-  },
-  {
-    id: 'brows',
-    service: 'Brow sculpt & tint',
-    date: 'Oct 8, 2026',
-    stylist: 'Ava Wilson',
-    price: '$31.50',
-  },
-  {
-    id: 'gloss',
-    service: 'Balayage & gloss',
-    date: 'Sep 17, 2026',
-    stylist: 'Sophie Bennett',
-    price: '$157.50',
-  },
-  {
-    id: 'facial-past',
-    service: 'Radiance facial',
-    date: 'Sep 2, 2026',
-    stylist: 'Mia Chen',
-    price: '$78.75',
-  },
-  {
-    id: 'haircut-past',
-    service: 'Signature haircut',
-    date: 'Aug 19, 2026',
-    stylist: 'Sophie Bennett',
-    price: '$52.50',
-  },
-];
+function appointmentDate(appointment) {
+  return String(appointment?.appointment_date ?? appointment?.date ?? "").slice(0, 10);
+}
 
-function AppointmentCard({ appointment, onCancel, onReschedule }) {
+function displayTime(value) {
+  const match = String(value ?? "").match(/^(\d{1,2}):(\d{2})/);
+  return match ? `${match[1].padStart(2, "0")}:${match[2]}` : "Time not set";
+}
+
+function displayDate(value) {
+  if (!value) return "Date not set";
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}
+
+function appointmentName(appointment) {
+  return appointment?.service?.service_name ?? appointment?.service_name ?? appointment?.service?.name ?? "Salon service";
+}
+
+function AppointmentCard({ appointment, onCancel, busy }) {
+  const status = String(appointment?.status ?? "pending").replaceAll("_", " ");
+  const service = appointmentName(appointment);
+  const stylist = appointment?.stylist?.full_name ?? appointment?.stylist_name ?? "Stylist to be assigned";
+  const amount = appointment?.service?.price ?? appointment?.price;
+
   return (
-    <article className="rounded-xl border border-[#e9e5e2] bg-white p-3.5 sm:p-4">
-      <div className="grid grid-cols-[3.1rem_4.7rem_minmax(0,1fr)] gap-3 sm:grid-cols-[3.1rem_4.7rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
-        <div className="flex h-[4.25rem] w-[3.1rem] flex-col items-center justify-center rounded-md bg-[#f5ece9] text-[#915a3b]">
-          <span className="text-[0.6rem] font-medium tracking-wide">
-            {appointment.month}
-          </span>
-          <span className="mt-1 font-serif text-xl leading-none text-[#333247]">
-            {appointment.day}
+    <article className="rounded-xl border border-[#e9e5e2] bg-white p-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="font-serif text-lg text-[#302f43]">{service}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-[#504e5d]">
+            <span>{displayDate(appointmentDate(appointment))}</span>
+            <span aria-hidden="true">·</span>
+            <span>{displayTime(appointment?.start_time)}</span>
+          </p>
+          <p className="mt-1 text-xs text-[#85818a]">With {stylist}</p>
+          <span className="mt-2 inline-flex items-center gap-1 rounded-sm bg-[#edf3fc] px-2 py-1 text-[0.65rem] font-medium capitalize text-[#315b91]">
+            <FiCheck aria-hidden="true" className="h-3 w-3" /> {status}
           </span>
         </div>
-
-        <img
-          src={appointment.image}
-          alt=""
-          className="h-[4.25rem] w-[4.7rem] rounded-md object-cover"
-        />
-
-        <div className="col-span-3 min-w-0 sm:col-span-1">
-          <h2 className="font-serif text-lg leading-tight text-[#302f43]">
-            {appointment.service}
-          </h2>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.7rem] font-medium text-[#38374b]">
-            <span>{appointment.date}</span>
-            <span aria-hidden="true" className="text-[#aaa4a0]">·</span>
-            <span>{appointment.time}</span>
-          </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[0.65rem] text-[#85818a]">
-            <span>With {appointment.stylist}</span>
-            <span aria-hidden="true">·</span>
-            <span>{appointment.duration}</span>
-            <span aria-hidden="true">·</span>
-            <span>{appointment.location}</span>
-          </p>
-          <span className="mt-1.5 inline-flex items-center gap-1 rounded-sm bg-[#edf3fc] px-1.5 py-0.5 text-[0.6rem] font-medium text-[#315b91]">
-            <FiCheck aria-hidden="true" className="h-3 w-3" />
-            Confirmed
-          </span>
-        </div>
-
-        <div className="col-span-3 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:self-stretch">
-          <p className="text-sm font-semibold text-[#302f43] sm:text-base">
-            {appointment.price}
-          </p>
-          <div className="flex gap-2">
+        <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+          {amount != null && <p className="text-sm font-semibold text-[#302f43]">${Number(amount).toFixed(2)}</p>}
+          {["pending", "confirmed"].includes(String(appointment?.status).toLowerCase()) && (
             <button
               type="button"
-              onClick={() => onReschedule(appointment)}
-              className="rounded-md border border-[#e9e5e2] px-3 py-1.5 text-[0.65rem] font-medium text-[#343348] transition-colors hover:border-[#302f43] hover:bg-[#faf8f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#302f43]"
-            >
-              Reschedule
-            </button>
-            <button
-              type="button"
+              disabled={busy}
               onClick={() => onCancel(appointment)}
-              className="rounded-md border border-[#e9e5e2] px-3 py-1.5 text-[0.65rem] font-medium text-[#343348] transition-colors hover:border-[#b45d56] hover:text-[#a34c45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#302f43]"
+              className="rounded-md border border-[#e9e5e2] px-3 py-1.5 text-xs font-medium text-[#a34c45] disabled:opacity-50"
             >
               Cancel
             </button>
-          </div>
+          )}
         </div>
       </div>
     </article>
@@ -155,284 +69,122 @@ function AppointmentCard({ appointment, onCancel, onReschedule }) {
 }
 
 export default function Myappointment() {
-  const [activeTab, setActiveTab] = useState('upcoming');
-  const [appointments, setAppointments] = useState(UPCOMING_APPOINTMENTS);
+  const [activeTab, setActiveTab] = useState("upcoming");
+  const [appointments, setAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [cancelAppointment, setCancelAppointment] = useState(null);
-  const [notice, setNotice] = useState('');
-  const [showBookingLink, setShowBookingLink] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  const confirmCancellation = () => {
-    setAppointments((current) =>
-      current.filter((appointment) => appointment.id !== cancelAppointment.id)
-    );
-    setNotice(`${cancelAppointment.service} was cancelled.`);
-    setShowBookingLink(false);
-    setCancelAppointment(null);
+  const loadAppointments = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const payload = await getAppointments({ per_page: 100 });
+      const list = Array.isArray(payload)
+        ? payload
+        : payload?.data?.data ?? payload?.data ?? payload?.appointments ?? [];
+      setAppointments(Array.isArray(list) ? list : []);
+    } catch (requestError) {
+      setError(requestError?.message || "Could not load your appointments.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const request = setTimeout(() => { loadAppointments(); }, 0);
+    return () => clearTimeout(request);
+  }, [loadAppointments]);
+
+  const { upcoming, past } = useMemo(() => {
+    const today = toLocalDateISO();
+    return {
+      upcoming: appointments.filter((appointment) => !["cancelled", "no_show", "completed"].includes(String(appointment?.status).toLowerCase()) && appointmentDate(appointment) >= today),
+      past: appointments.filter((appointment) => ["cancelled", "no_show", "completed"].includes(String(appointment?.status).toLowerCase()) || appointmentDate(appointment) < today),
+    };
+  }, [appointments]);
+
+  const confirmCancellation = async () => {
+    const id = appointmentId(cancelAppointment);
+    if (!id || cancelLoading) return;
+    setCancelLoading(true);
+    setError("");
+    try {
+      await cancelAppointmentRequest(id, { cancellation_reason: "Cancelled by customer" });
+      setCancelAppointment(null);
+      setNotice(`${appointmentName(cancelAppointment)} was cancelled.`);
+      await loadAppointments();
+    } catch (requestError) {
+      setError(requestError?.message || "Could not cancel this appointment.");
+    } finally {
+      setCancelLoading(false);
+    }
   };
 
-  const handleReschedule = (appointment) => {
-    setNotice(`Choose a new time for ${appointment.service} in booking.`);
-    setShowBookingLink(true);
-  };
+  const visibleAppointments = activeTab === "upcoming" ? upcoming : past;
 
   return (
     <main className="min-h-screen bg-[#fbf9f6] px-4 py-8 text-[#302f43] sm:px-7 sm:py-10 lg:px-10">
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-[0.6rem] font-medium uppercase tracking-[0.08em] text-[#915a3b]">
-              Your beauty diary
-            </p>
-            <h1 className="mt-2 font-serif text-[1.8rem] leading-tight tracking-[-0.025em] text-[#302f43] sm:text-[2rem]">
-              Good things on your calendar.
-            </h1>
-            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-[#85818a] sm:text-sm">
-              Manage your visits, revisit your favorites, and make a little time
-              for you.
-            </p>
+            <p className="text-[0.65rem] font-medium uppercase tracking-wide text-[#915a3b]">Your appointments</p>
+            <h1 className="mt-2 font-serif text-3xl">Good things on your calendar.</h1>
+            <p className="mt-2 text-sm text-[#85818a]">Manage visits saved to your account.</p>
           </div>
-          <Link
-            to="/book"
-            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-md bg-[#302f43] px-4 text-xs font-medium text-white transition-colors hover:bg-[#45445a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#302f43]"
-          >
-            <FiPlus aria-hidden="true" className="h-3.5 w-3.5" />
-            Book a new visit
-          </Link>
+          <div className="flex gap-2">
+            <button type="button" onClick={loadAppointments} disabled={loading} className="inline-flex items-center gap-2 rounded-md border border-[#e9e5e2] bg-white px-3 py-2 text-xs font-medium disabled:opacity-50">
+              <FiRefreshCw className={loading ? "animate-spin" : ""} /> Refresh
+            </button>
+            <Link to="/book" className="inline-flex items-center gap-2 rounded-md bg-[#302f43] px-4 py-2 text-xs font-medium text-white">
+              <FiPlus aria-hidden="true" /> Book a visit
+            </Link>
+          </div>
         </header>
 
-        <div className="mt-7 flex gap-2" role="tablist" aria-label="Appointment history">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'upcoming'}
-            onClick={() => setActiveTab('upcoming')}
-            className={`rounded-md border px-4 py-2 text-[0.68rem] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#302f43] ${
-              activeTab === 'upcoming'
-                ? 'border-[#302f43] bg-[#302f43] text-white'
-                : 'border-[#e9e5e2] bg-white text-[#504e5d] hover:bg-[#f5f2ef]'
-            }`}
-          >
-            Upcoming ({appointments.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'past'}
-            onClick={() => setActiveTab('past')}
-            className={`rounded-md border px-4 py-2 text-[0.68rem] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#302f43] ${
-              activeTab === 'past'
-                ? 'border-[#302f43] bg-[#302f43] text-white'
-                : 'border-[#e9e5e2] bg-white text-[#504e5d] hover:bg-[#f5f2ef]'
-            }`}
-          >
-            Past history (6)
-          </button>
-        </div>
-
-        {notice && (
-          <div
-            role="status"
-            className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-[#e9e5e2] bg-white px-4 py-3 text-xs text-[#504e5d]"
-          >
-            <span>{notice}</span>
-            <div className="flex shrink-0 items-center gap-2">
-              {showBookingLink && (
-                <Link
-                  to="/book"
-                  className="text-xs font-medium text-[#302f43] underline underline-offset-4"
-                >
-                  Choose a time
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setNotice('');
-                  setShowBookingLink(false);
-                }}
-                aria-label="Dismiss notification"
-                className="rounded p-1 text-[#85818a] hover:bg-[#f5f2ef] hover:text-[#302f43]"
-              >
-                <FiX aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </div>
+        {error && (
+          <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <span>{error}</span>
+            <button type="button" onClick={loadAppointments} className="rounded border border-rose-300 bg-white px-3 py-1.5 text-xs">Retry</button>
           </div>
         )}
+        {notice && <div role="status" className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
-        {activeTab === 'upcoming' ? (
-          <section className="mt-7" aria-label="Upcoming appointments">
-            <p className="mb-2.5 text-[0.6rem] font-medium uppercase tracking-wide text-[#77737d]">
-              Upcoming appointments
-            </p>
-            {appointments.length > 0 ? (
-              <div className="space-y-3">
-                {appointments.map((appointment) => (
-                  <AppointmentCard
-                    key={appointment.id}
-                    appointment={appointment}
-                    onCancel={setCancelAppointment}
-                    onReschedule={handleReschedule}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-[#dcd5cf] bg-white px-5 py-10 text-center">
-                <FiCalendar
-                  aria-hidden="true"
-                  className="mx-auto h-6 w-6 text-[#a59a91]"
-                />
-                <h2 className="mt-3 font-serif text-xl">Nothing on the calendar yet.</h2>
-                <p className="mt-1 text-xs text-[#85818a]">
-                  Your next little reset is just around the corner.
-                </p>
-                <Link
-                  to="/book"
-                  className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#302f43] underline underline-offset-4"
-                >
-                  Find a time <FiArrowUpRight aria-hidden="true" />
-                </Link>
-              </div>
-            )}
+        <div className="mt-7 flex gap-2" role="tablist" aria-label="Appointment history">
+          {[{ key: "upcoming", label: `Upcoming (${upcoming.length})` }, { key: "past", label: `Past visits (${past.length})` }].map((tab) => (
+            <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key} onClick={() => setActiveTab(tab.key)} className={`rounded-md border px-4 py-2 text-xs font-medium ${activeTab === tab.key ? "border-[#302f43] bg-[#302f43] text-white" : "border-[#e9e5e2] bg-white text-[#504e5d]"}`}>
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-            <aside className="mt-6 rounded-lg bg-[#f5ece9] px-4 py-3.5">
-              <h2 className="text-xs font-semibold text-[#302f43]">
-                Plans changed? You’re in control.
-              </h2>
-              <p className="mt-1 text-[0.65rem] leading-relaxed text-[#85818a]">
-                Change or cancel up to 2 hours before your appointment. After
-                that, please call the salon.
-              </p>
-            </aside>
-
-            <section className="mt-7" aria-labelledby="last-visit-heading">
-              <h2
-                id="last-visit-heading"
-                className="font-serif text-lg text-[#302f43]"
-              >
-                Your last little reset
-              </h2>
-              <div className="mt-2 flex flex-col gap-3 rounded-lg border border-[#e9e5e2] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h3 className="text-xs font-semibold text-[#302f43]">
-                    Classic manicure
-                  </h3>
-                  <p className="mt-1 text-[0.65rem] text-[#85818a]">
-                    Nov 5, 2026 <span aria-hidden="true">·</span> With Ava
-                    Wilson <span aria-hidden="true">·</span> $36.75
-                  </p>
-                </div>
-                <div className="flex items-center justify-between gap-4 sm:justify-end">
-                  <span className="inline-flex items-center gap-1 rounded-sm bg-[#eaf3ed] px-2 py-1 text-[0.6rem] font-medium text-[#47765b]">
-                    <FiCheck aria-hidden="true" className="h-3 w-3" />
-                    Completed
-                  </span>
-                  <Link
-                    to="/book"
-                    className="rounded-md border border-[#e9e5e2] px-4 py-2 text-[0.65rem] font-medium text-[#343348] transition-colors hover:bg-[#faf8f6]"
-                  >
-                    Book again
-                  </Link>
-                </div>
-              </div>
-            </section>
-          </section>
-        ) : (
-          <section className="mt-7" aria-label="Past appointment history">
-            <p className="mb-2.5 text-[0.6rem] font-medium uppercase tracking-wide text-[#77737d]">
-              Your past visits
-            </p>
-            <div className="divide-y divide-[#eee9e5] rounded-xl border border-[#e9e5e2] bg-white px-4">
-              {PAST_APPOINTMENTS.map((appointment, index) => (
-                <article
-                  key={appointment.id}
-                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 rounded-full bg-[#f5ece9] p-2 text-[#915a3b]">
-                      <FiClock aria-hidden="true" className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <h2 className="text-xs font-semibold text-[#302f43]">
-                        {appointment.service}
-                      </h2>
-                      <p className="mt-1 text-[0.65rem] text-[#85818a]">
-                        {appointment.date} <span aria-hidden="true">·</span> With{' '}
-                        {appointment.stylist} <span aria-hidden="true">·</span>{' '}
-                        {appointment.price}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 pl-11 sm:justify-end sm:pl-0">
-                    <span className="inline-flex items-center gap-1 rounded-sm bg-[#eaf3ed] px-2 py-1 text-[0.6rem] font-medium text-[#47765b]">
-                      <FiCheck aria-hidden="true" className="h-3 w-3" />
-                      Completed
-                    </span>
-                    {index === 0 && (
-                      <Link
-                        to="/book"
-                        className="rounded-md border border-[#e9e5e2] px-4 py-2 text-[0.65rem] font-medium text-[#343348] transition-colors hover:bg-[#faf8f6]"
-                      >
-                        Book again
-                      </Link>
-                    )}
-                  </div>
-                </article>
-              ))}
+        <section className="mt-6 space-y-3" aria-label={activeTab === "upcoming" ? "Upcoming appointments" : "Past appointments"}>
+          {loading ? (
+            <div className="rounded-xl border border-[#e9e5e2] bg-white px-5 py-10 text-center text-sm text-[#85818a]"><FiClock className="mx-auto mb-2" />Loading appointments...</div>
+          ) : visibleAppointments.length ? (
+            visibleAppointments.map((appointment, index) => (
+              <AppointmentCard key={appointmentId(appointment) ?? `${appointmentDate(appointment)}-${index}`} appointment={appointment} onCancel={setCancelAppointment} busy={cancelLoading} />
+            ))
+          ) : (
+            <div className="rounded-xl border border-dashed border-[#dcd5cf] bg-white px-5 py-10 text-center">
+              <FiCalendar className="mx-auto h-6 w-6 text-[#a59a91]" />
+              <h2 className="mt-3 font-serif text-xl">No {activeTab} appointments found.</h2>
+              {activeTab === "upcoming" && <Link to="/book" className="mt-4 inline-flex items-center gap-2 text-xs font-medium underline">Find a time <FiPlus /></Link>}
             </div>
-          </section>
-        )}
-
-        <footer className="mt-8 flex flex-col gap-2 border-t border-[#e9e5e2] pt-5 text-[0.65rem] text-[#85818a] sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-1.5">
-            <FiUser aria-hidden="true" className="h-3.5 w-3.5" />
-            A little time for you, whenever you need it.
-          </p>
-          <p className="flex items-center gap-1.5">
-            <FiMapPin aria-hidden="true" className="h-3.5 w-3.5" />
-            Belle Beauty Studio · Riverside
-          </p>
-        </footer>
+          )}
+        </section>
       </div>
 
       {cancelAppointment && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#24212f]/40 p-4"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setCancelAppointment(null);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cancel-dialog-title"
-            className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl"
-          >
-            <h2
-              id="cancel-dialog-title"
-              className="font-serif text-xl text-[#302f43]"
-            >
-              Cancel this visit?
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#77737d]">
-              Your {cancelAppointment.service} appointment will be removed from
-              your upcoming visits.
-            </p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#24212f]/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCancelAppointment(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="cancel-dialog-title" className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
+            <h2 id="cancel-dialog-title" className="font-serif text-xl text-[#302f43]">Cancel this visit?</h2>
+            <p className="mt-2 text-xs leading-relaxed text-[#77737d]">This request will be sent to the salon.</p>
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setCancelAppointment(null)}
-                className="rounded-md border border-[#e9e5e2] px-4 py-2 text-xs font-medium text-[#504e5d] hover:bg-[#faf8f6]"
-              >
-                Keep appointment
-              </button>
-              <button
-                type="button"
-                onClick={confirmCancellation}
-                className="rounded-md bg-[#a34c45] px-4 py-2 text-xs font-medium text-white hover:bg-[#8e3f39]"
-              >
-                Cancel visit
-              </button>
+              <button type="button" disabled={cancelLoading} onClick={() => setCancelAppointment(null)} className="rounded-md border border-[#e9e5e2] px-4 py-2 text-xs">Keep appointment</button>
+              <button type="button" disabled={cancelLoading} onClick={confirmCancellation} className="rounded-md bg-[#a34c45] px-4 py-2 text-xs text-white disabled:opacity-50">{cancelLoading ? "Sending..." : "Cancel visit"}</button>
             </div>
           </section>
         </div>

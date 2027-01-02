@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { authApi } from "../services/authApi";
-import { homeFor, setAuth as persistAuth } from "../utils/auth";
+import { clearAuth, getToken, homeFor, setAuth as persistAuth } from "../utils/auth";
 
 const AuthContext = createContext(null);
 
@@ -58,7 +59,7 @@ function extractAuthPayload(response) {
 
 function readStoredUser() {
   try {
-    const saved = localStorage.getItem("salon_user");
+    const saved = localStorage.getItem("salon_user") || localStorage.getItem("auth_user");
     return saved ? JSON.parse(saved) : null;
   } catch {
     return null;
@@ -67,20 +68,16 @@ function readStoredUser() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(getToken()));
 
-  const clearSession = () => {
-    localStorage.removeItem("salon_token");
-    localStorage.removeItem("salon_user");
+  const clearSession = useCallback(() => {
+    clearAuth();
     setUser(null);
-  };
+  }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("salon_token");
-    if (!token) {
-      setLoading(false);
-      return;
-    }
+    const token = getToken();
+    if (!token) return;
 
     let cancelled = false;
 
@@ -110,9 +107,9 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [clearSession]);
 
-  const login = async (credentials) => {
+  const login = useCallback(async (credentials) => {
     const res = await authApi.login(credentials);
     const { token, user: loggedInUser } = extractAuthPayload(res);
 
@@ -130,9 +127,9 @@ export function AuthProvider({ children }) {
 
     const roleName = normalizeRoleName(extractRole(loggedInUser));
     return { token, user: loggedInUser, redirectTo: homeFor(roleName) };
-  };
+  }, []);
 
-  const register = async (formData) => {
+  const register = useCallback(async (formData) => {
     const res = await authApi.register(formData);
     const { token, user: registeredUser } = extractAuthPayload(res);
 
@@ -148,17 +145,17 @@ export function AuthProvider({ children }) {
 
     const roleName = normalizeRoleName(extractRole(registeredUser));
     return { token, user: registeredUser, redirectTo: homeFor(roleName) };
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await authApi.logout();
     } finally {
       clearSession();
     }
-  };
+  }, [clearSession]);
 
-  const startSocialLogin = async (provider) => {
+  const startSocialLogin = useCallback(async (provider) => {
     const res = await fetch(authApi.getSocialRedirectUrl(provider), {
       headers: { Accept: "application/json" },
     });
@@ -169,7 +166,7 @@ export function AuthProvider({ children }) {
     }
 
     window.location.href = data.url;
-  };
+  }, []);
 
   const role = useMemo(
     () => normalizeRoleName(extractRole(user)),
@@ -193,13 +190,13 @@ export function AuthProvider({ children }) {
       role,
       ...permissions,
       loading,
-      isAuthenticated: Boolean(user || localStorage.getItem("salon_token")),
+      isAuthenticated: Boolean(user || getToken()),
       login,
       register,
       logout,
       startSocialLogin,
     }),
-    [user, role, permissions, loading]
+    [user, role, permissions, loading, login, register, logout, startSocialLogin]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -7,6 +7,7 @@ import {
   deleteCustomer,
 } from "../../services/customerApi";
 import { useAuth } from "../../context/AuthContext";
+import { getApiList, getApiMeta } from "../../services/api";
 
 const EMPTY_FORM = {
   full_name: "",
@@ -36,6 +37,7 @@ function getLastVisit(customer) {
 
 function Customers() {
   const { isAdmin, isReceptionist, isCustomer, user } = useAuth();
+  const currentCustomerId = user?.customer_id;
   const canManageCustomers = isAdmin || isReceptionist;
 
   const [customers, setCustomers] = useState([]);
@@ -82,19 +84,18 @@ function Customers() {
           ...(search ? { search } : {}),
         });
 
-        const list = Array.isArray(payload)
-          ? payload
-          : payload?.data ?? payload?.customers ?? [];
+        const list = getApiList(payload, ["customers"]);
+        const responseMeta = getApiMeta(payload);
 
         setCustomers(list);
         setMeta({
-          current_page: payload?.meta?.current_page ?? page,
-          per_page: payload?.meta?.per_page ?? 15,
-          last_page: payload?.meta?.last_page ?? 1,
-          total: payload?.meta?.total ?? list.length,
+          current_page: responseMeta.current_page ?? page,
+          per_page: responseMeta.per_page ?? 15,
+          last_page: responseMeta.last_page ?? 1,
+          total: responseMeta.total ?? list.length,
         });
-      } else if (isCustomer && user?.customer_id) {
-        const detail = await getCustomerById(user.customer_id);
+      } else if (isCustomer && currentCustomerId) {
+        const detail = await getCustomerById(currentCustomerId);
         const profile = detail?.data ?? detail;
         const list = profile ? [profile] : [];
         setCustomers(list);
@@ -112,10 +113,11 @@ function Customers() {
     } finally {
       setLoading(false);
     }
-  }, [canManageCustomers, isCustomer, user?.customer_id, page, search]);
+  }, [canManageCustomers, isCustomer, currentCustomerId, page, search]);
 
   useEffect(() => {
-    fetchCustomers();
+    const request = setTimeout(() => { fetchCustomers(); }, 0);
+    return () => clearTimeout(request);
   }, [fetchCustomers]);
 
   const openCreateModal = () => {

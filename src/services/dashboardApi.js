@@ -1,6 +1,7 @@
 import api from "./api";
+import { toLocalDateISO } from "../utils/date";
 
-const isoDay = (d = new Date()) => new Date(d).toISOString().slice(0, 10);
+const isoDay = (d = new Date()) => toLocalDateISO(d);
 
 const unwrap = (res) => res?.data ?? res;
 
@@ -20,7 +21,8 @@ const toTotal = (payload, fallback = 0) => {
     payload?.total ??
     payload?.data?.meta?.total ??
     payload?.data?.total;
-  return typeof n === "number" ? n : toArray(payload).length || fallback;
+  const parsed = Number(n);
+  return Number.isFinite(parsed) ? parsed : toArray(payload).length || fallback;
 };
 
 export function getRangeForPeriod(period = "This Week") {
@@ -62,6 +64,9 @@ export async function fetchDashboardKpis(date = isoDay()) {
   ]);
 
   const [dailyR, aptR, custR, staffR] = results;
+  const failures = results.flatMap((result, index) => result.status === "rejected"
+    ? [["daily report", "appointments", "customers", "stylists"][index]]
+    : []);
 
   const dailyBody = dailyR.status === "fulfilled" ? unwrap(dailyR.value) : {};
   const dailyData = dailyBody?.data ?? dailyBody ?? {};
@@ -88,6 +93,7 @@ export async function fetchDashboardKpis(date = isoDay()) {
     stylistsCount:
       staffR.status === "fulfilled" ? toTotal(unwrap(staffR.value)) : 0,
     todayAppointments,
+    failures,
   };
 }
 
@@ -117,8 +123,8 @@ export async function fetchRevenueSeries(period = "This Week", isAdmin = true) {
         Number(r?.net_revenue ?? r?.net ?? r?.revenue ?? r?.total_revenue ?? 0)
       ),
     };
-  } catch {
-    return { labels: range.labels, values: [] };
+  } catch (error) {
+    return { labels: range.labels, values: [], error: error?.message || "Revenue data is unavailable." };
   }
 }
 
@@ -143,5 +149,8 @@ export async function fetchPeriodAnalytics(period = "This Month") {
       ? toArray(unwrap(payR.value), ["payments"])
       : [];
 
-  return { appointments, payments };
+  const failures = [aptR, payR].flatMap((result, index) => result.status === "rejected"
+    ? [["appointments", "payments"][index]]
+    : []);
+  return { appointments, payments, failures };
 }

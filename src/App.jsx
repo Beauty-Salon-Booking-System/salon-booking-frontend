@@ -35,7 +35,6 @@ import RoleRoute from "./components/RoleRoute.jsx";
 const ADMIN = ["admin"];
 const RECEPTIONIST = ["receptionist"];
 const STYLIST = ["stylist"];
-const CUSTOMER = ["customer"];
 const BOOK_MY_APPOINTMENTS = ["customer", "stylist"];
 
 export default function App() {
@@ -79,6 +78,7 @@ export default function App() {
           <Route path="invoices" element={<Invoices />} />
           <Route path="Service" element={<Services />} />
           <Route path="staff" element={<Staff />} />
+          <Route path="Report" element={<RevenueReport />} />
         </Route>
       </Route>
 

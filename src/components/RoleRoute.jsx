@@ -1,20 +1,17 @@
 
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
-import {
-  getStoredUser,
-  getToken,
-  homeFor,
-} from "../utils/auth";
+import { homeFor } from "../utils/auth";
+import { useAuth } from "../context/AuthContext";
 
 export default function RoleRoute({ allow = [] }) {
   const location = useLocation();
+  const { loading, isAuthenticated, role } = useAuth();
 
-  const token = getToken();
-  const user = getStoredUser();
+  if (loading) return <div className="p-6 text-sm text-stone-500">Checking your session...</div>;
 
   // Check login
-  if (!token || !user) {
+  if (!isAuthenticated) {
     return (
       <Navigate
         to="/login"
@@ -24,32 +21,19 @@ export default function RoleRoute({ allow = [] }) {
     );
   }
 
-  // Get user role
-  const rawRole =
-    user.role ??
-    user.user_role ??
-    user.role_name ??
-    "";
-
-  const userRole = String(
-    typeof rawRole === "object"
-      ? rawRole.name ?? rawRole.slug ?? ""
-      : rawRole
-  ).trim().toLowerCase();
-
   // Check role
-  if (!userRole) {
+  if (!role) {
     return <Navigate to="/login" replace />;
   }
 
   // Admin has full access
-  if (userRole === "admin") {
+  if (role === "admin") {
     return <Outlet />;
   }
 
   // Check permission
-  if (!allow.includes(userRole)) {
-    return <Navigate to={homeFor(userRole)} replace />;
+  if (!allow.includes(role)) {
+    return <Navigate to={homeFor(role)} replace />;
   }
 
   return <Outlet />;

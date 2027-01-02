@@ -1,11 +1,11 @@
-import api from "./api";
+import api, { unwrapApiResponse } from "./api";
 
 export const getDailyReport = async (params = {}) => {
   const res = await api.get("/reports/daily", { params });
-  return res?.data ?? res;
+  return unwrapApiResponse(res);
 };
 
 export const getRevenueReport = async (params = {}) => {
   const res = await api.get("/reports/revenue", { params });
-  return res?.data ?? res;
+  return unwrapApiResponse(res);
 };

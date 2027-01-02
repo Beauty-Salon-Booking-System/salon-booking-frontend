@@ -6,6 +6,7 @@ import {
   deleteService,
 } from "../../services/serviceApi";
 import { useAuth } from "../../context/AuthContext";
+import { getApiList, getApiMeta } from "../../services/api";
 
 const EMPTY_FORM = {
   service_name: "",
@@ -73,16 +74,15 @@ function Services() {
         ...(search ? { search } : {}),
       });
 
-      const list = Array.isArray(payload)
-        ? payload
-        : payload?.data ?? payload?.data?.data ?? [];
+      const list = getApiList(payload, ["services"]);
+      const responseMeta = getApiMeta(payload);
 
       setServices(list);
       setMeta({
-        current_page: payload?.meta?.current_page ?? page,
-        per_page: payload?.meta?.per_page ?? 15,
-        last_page: payload?.meta?.last_page ?? 1,
-        total: payload?.meta?.total ?? list.length,
+        current_page: responseMeta.current_page ?? page,
+        per_page: responseMeta.per_page ?? 15,
+        last_page: responseMeta.last_page ?? 1,
+        total: responseMeta.total ?? list.length,
       });
     } catch (err) {
       setError(
@@ -96,7 +96,8 @@ function Services() {
   }, [page, search, isCustomer]);
 
   useEffect(() => {
-    fetchServices();
+    const request = setTimeout(() => { fetchServices(); }, 0);
+    return () => clearTimeout(request);
   }, [fetchServices, refreshKey]);
 
   const openCreateModal = () => {

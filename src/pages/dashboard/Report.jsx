@@ -3,6 +3,8 @@ import { getDailyReport, getRevenueReport } from "../../services/reportApi";
 import { getStaff } from "../../services/Staffapi";
 import { getServices } from "../../services/serviceApi";
 import { useAuth } from "../../context/AuthContext";
+import { getApiList } from "../../services/api";
+import { toLocalDateISO } from "../../utils/date";
 
 const formatMoney = (value) =>
   new Intl.NumberFormat("en-US", {
@@ -13,7 +15,7 @@ const formatMoney = (value) =>
   }).format(Number(value) || 0);
 
 function toDateISO(date) {
-  return date.toISOString().slice(0, 10);
+  return toLocalDateISO(date);
 }
 
 function getDefaultRange() {
@@ -24,16 +26,8 @@ function getDefaultRange() {
 }
 
 function normalizeDailyRows(payload, fallbackFrom, fallbackTo) {
-  const root = payload?.data ?? payload ?? {};
-  const list = Array.isArray(root?.days)
-    ? root.days
-    : Array.isArray(root?.rows)
-      ? root.rows
-      : Array.isArray(root?.breakdown)
-        ? root.breakdown
-        : Array.isArray(root)
-          ? root
-          : [];
+  const root = payload?.data?.data ?? payload?.data ?? payload ?? {};
+  const list = getApiList(root, ["days", "rows", "breakdown"]);
 
   if (list.length > 0) {
     return list.map((item, idx) => {
@@ -214,7 +208,7 @@ function DailyRevenueChart({ rows }) {
 }
 
 export default function RevenueReport() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isReceptionist } = useAuth();
   const initialRange = useMemo(() => getDefaultRange(), []);
 
   const [fromDate, setFromDate] = useState(initialRange.from);
@@ -231,6 +225,8 @@ export default function RevenueReport() {
 
   const [stylists, setStylists] = useState([]);
   const [services, setServices] = useState([]);
+  const [filtersError, setFiltersError] = useState("");
+  const [filtersRetry, setFiltersRetry] = useState(0);
 
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -240,18 +236,27 @@ export default function RevenueReport() {
   useEffect(() => {
     if (!isAdmin) return;
     Promise.all([
-      getStaff({ per_page: 100 }).catch(() => ({ data: [] })),
-      getServices({ per_page: 100 }).catch(() => ({ data: [] })),
+      getStaff({ per_page: 100 }),
+      getServices({ per_page: 100 }),
     ]).then(([styRes, svcRes]) => {
-      setStylists(Array.isArray(styRes) ? styRes : styRes?.data ?? []);
-      setServices(Array.isArray(svcRes) ? svcRes : svcRes?.data ?? []);
+      setStylists(getApiList(styRes, ["stylists", "staff"]));
+      setServices(getApiList(svcRes, ["services"]));
+      setFiltersError("");
+    }).catch((requestError) => {
+      setFiltersError(requestError?.message || "Could not load report filters.");
     });
-  }, [isAdmin]);
+  }, [isAdmin, filtersRetry]);
 
   const fetchReport = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
+
+      if (!isAdmin && !isReceptionist) {
+        setError("You do not have access to revenue reports.");
+        setRows([]);
+        return;
+      }
 
       if (isAdmin) {
         const params = {
@@ -263,12 +268,12 @@ export default function RevenueReport() {
         const payload = await getRevenueReport(params);
         const normalized = normalizeDailyRows(payload, applied.from, applied.to);
         setRows(normalized);
-        setSummary(payload?.summary ?? payload?.totals ?? null);
+        setSummary(payload?.summary ?? payload?.totals ?? payload?.data?.summary ?? payload?.data?.totals ?? null);
       } else {
         const payload = await getDailyReport({ date: applied.to });
         const normalized = normalizeDailyRows(payload, applied.to, applied.to);
         setRows(normalized);
-        setSummary(payload?.summary ?? null);
+        setSummary(payload?.summary ?? payload?.data?.summary ?? null);
       }
     } catch (err) {
       setError(
@@ -280,10 +285,11 @@ export default function RevenueReport() {
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, applied]);
+  }, [isAdmin, isReceptionist, applied]);
 
   useEffect(() => {
-    fetchReport();
+    const request = setTimeout(() => { fetchReport(); }, 0);
+    return () => clearTimeout(request);
   }, [fetchReport]);
 
   const totals = useMemo(() => {
@@ -447,6 +453,13 @@ export default function RevenueReport() {
           >
             Retry
           </button>
+        </div>
+      )}
+
+      {filtersError && isAdmin && (
+        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span>{filtersError}</span>
+          <button type="button" onClick={() => setFiltersRetry((value) => value + 1)} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium">Retry filters</button>
         </div>
       )}
 

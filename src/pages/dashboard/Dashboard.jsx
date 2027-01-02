@@ -135,6 +135,12 @@ export default function Dashboard() {
       setKpis(kpiData);
       setRevenueSeries(revData);
       setAnalytics(periodData);
+      const failures = [
+        ...(kpiData.failures ?? []),
+        ...(periodData.failures ?? []),
+        ...(revData.error ? ["revenue"] : []),
+      ];
+      setError(failures.length ? `Some dashboard data could not be loaded: ${failures.join(", ")}.` : "");
     } catch (err) {
       setError(err?.message || "Failed to load dashboard.");
     } finally {
@@ -143,7 +149,8 @@ export default function Dashboard() {
   }, [todayStr, revenuePeriod, analyticsPeriod, isAdmin]);
 
   useEffect(() => {
-    loadAll();
+    const request = setTimeout(() => { loadAll(); }, 0);
+    return () => clearTimeout(request);
   }, [loadAll]);
 
   const filteredQueue = useMemo(() => {
@@ -198,12 +205,13 @@ export default function Dashboard() {
         color: PIE_COLORS[idx % PIE_COLORS.length],
       }));
 
-    let acc = 0;
-    const stops = slices.map((s) => {
-      const start = acc;
-      acc += s.pct;
-      return `${s.color} ${start}% ${acc}%`;
-    });
+    const stops = slices.reduce((result, slice) => {
+      const end = result.position + slice.pct;
+      return {
+        position: end,
+        values: [...result.values, `${slice.color} ${result.position}% ${end}%`],
+      };
+    }, { position: 0, values: [] }).values;
 
     return {
       total,
@@ -237,8 +245,9 @@ export default function Dashboard() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <span>{error}</span>
+          <button type="button" onClick={loadAll} className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium">Retry</button>
         </div>
       )}
 

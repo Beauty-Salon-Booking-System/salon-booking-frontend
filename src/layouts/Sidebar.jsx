@@ -16,20 +16,31 @@ import {
   FiLogOut,
   FiX,
 } from 'react-icons/fi';
-import { clearAuth, getStoredUser } from '../utils/auth';
+import { useAuth } from '../context/AuthContext';
 
 export default function Sidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
-  const role = getStoredUser()?.role;
+  const { isAdmin, isReceptionist, isStylist, isCustomer, logout } = useAuth();
+  const canAccessReceptionist = isAdmin || isReceptionist;
+  const canAccessAppointments = isAdmin || isReceptionist || isStylist || isCustomer;
+  const canAccessPayments = isAdmin || isReceptionist;
+  const appointmentsPath = isAdmin
+    ? '/dashboard/Appointment'
+    : isReceptionist
+      ? '/receptionist/Appointment'
+      : isStylist
+        ? '/stylist/Appointment'
+        : '/book/my-appointments';
 
-  const isAdmin = role === 'admin';
-  const canAccessReceptionist = role === 'admin' || role === 'receptionist';
-  const canAccessAppointments = ['admin', 'receptionist', 'stylist', 'customer'].includes(role);
-
-  const handleLogout = () => {
-    clearAuth();
-    if (onClose) onClose();
-    navigate('/login', { replace: true });
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // The local session is cleared by AuthContext even if the API is offline.
+    } finally {
+      if (onClose) onClose();
+      navigate('/login', { replace: true });
+    }
   };
 
   const handleLinkClick = () => {
@@ -100,7 +111,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
             )}
 
             {canAccessAppointments && (
-              <NavLink to="/dashboard/Appointment" className={linkClass} onClick={handleLinkClick}>
+              <NavLink to={appointmentsPath} className={linkClass} onClick={handleLinkClick}>
                 <FiCalendar className="w-4 h-4 shrink-0" />
                 <span>Appointments</span>
               </NavLink>
@@ -133,11 +144,6 @@ export default function Sidebar({ isOpen = false, onClose }) {
                   <span>Packages</span>
                 </NavLink>
 
-                <NavLink to="/dashboard/Payment" className={linkClass} onClick={handleLinkClick}>
-                  <FiCreditCard className="w-4 h-4 shrink-0" />
-                  <span>Payments</span>
-                </NavLink>
-
                 <NavLink to="/dashboard/Report" className={linkClass} onClick={handleLinkClick}>
                   <FiBarChart2 className="w-4 h-4 shrink-0" />
                   <span>Reports</span>
@@ -149,6 +155,20 @@ export default function Sidebar({ isOpen = false, onClose }) {
                 </NavLink>
 
               </>
+            )}
+
+            {canAccessPayments && (
+              <NavLink to={isAdmin ? "/dashboard/Payment" : "/receptionist/Payment"} className={linkClass} onClick={handleLinkClick}>
+                <FiCreditCard className="w-4 h-4 shrink-0" />
+                <span>Payments</span>
+              </NavLink>
+            )}
+
+            {isReceptionist && (
+              <NavLink to="/receptionist/Report" className={linkClass} onClick={handleLinkClick}>
+                <FiBarChart2 className="w-4 h-4 shrink-0" />
+                <span>Reports</span>
+              </NavLink>
             )}
           </nav>
         </div>

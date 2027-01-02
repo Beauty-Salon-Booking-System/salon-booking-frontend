@@ -1,4 +1,3 @@
-import React from "react";
 
 function Invoices() {
   // Store or fetch your invoice data here later

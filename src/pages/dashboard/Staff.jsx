@@ -8,6 +8,7 @@ import {
   updateStaffWorkingHours,
 } from "../../services/Staffapi";
 import { useAuth } from "../../context/AuthContext";
+import { getApiList, getApiMeta } from "../../services/api";
 
 const UserPlusIcon = () => (
   <svg
@@ -143,15 +144,14 @@ export default function StaffPage() {
       setError("");
 
       const payload = await getStaff({ page, per_page: 15 });
-      const list = Array.isArray(payload)
-        ? payload
-        : payload?.data ?? payload?.stylists ?? [];
+      const list = getApiList(payload, ["stylists", "staff"]);
+      const responseMeta = getApiMeta(payload);
 
       setStaff(list);
       setMeta({
-        current_page: payload?.meta?.current_page ?? page,
-        last_page: payload?.meta?.last_page ?? 1,
-        total: payload?.meta?.total ?? list.length,
+        current_page: responseMeta.current_page ?? page,
+        last_page: responseMeta.last_page ?? 1,
+        total: responseMeta.total ?? list.length,
       });
     } catch (err) {
       setError(
@@ -163,7 +163,8 @@ export default function StaffPage() {
   }, [page]);
 
   useEffect(() => {
-    fetchStaff();
+    const request = setTimeout(() => { fetchStaff(); }, 0);
+    return () => clearTimeout(request);
   }, [fetchStaff]);
 
   const openCreateModal = () => {

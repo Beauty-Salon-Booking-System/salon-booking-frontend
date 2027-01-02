@@ -85,6 +85,18 @@ function DesignLogin() {
     }
   };
 
+  const handleSocialLogin = async (provider) => {
+    if (isSubmitting || socialProvider) return;
+    setErrorMessage("");
+    setSocialProvider(provider);
+    try {
+      await startSocialLogin(provider);
+    } catch (err) {
+      setErrorMessage(err?.message || `Unable to start ${provider} sign in.`);
+      setSocialProvider(null);
+    }
+  };
+
   return (
     <main className="grid min-h-screen place-items-center bg-[#eceae5] px-3.5 py-5 font-sans text-[#242424] sm:px-6 sm:py-8">
       <div className="grid w-full max-w-[1120px] overflow-hidden rounded-[22px] border border-white/80 bg-white shadow-[0_18px_60px_rgba(74,58,45,0.14)] lg:grid-cols-[57%_43%]">

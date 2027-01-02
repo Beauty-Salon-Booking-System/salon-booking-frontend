@@ -1,9 +1,6 @@
-import api from "./api";
 import { getServices } from "./serviceApi";
 import { getStaff } from "./Staffapi";
 import { getAvailability, createAppointment } from "./appointmentApi";
-
-const unwrap = (res) => res?.data ?? res;
 
 const toArray = (payload, keys = []) => {
   if (Array.isArray(payload)) return payload;
@@ -26,17 +23,8 @@ export async function fetchBookingServices(params = {}) {
 }
 
 export async function fetchBookingStylists(params = {}) {
-  try {
-    const payload = await getStaff({
-      page: 1,
-      per_page: 50,
-      ...params,
-    });
-    return toArray(payload, ["stylists", "staff"]);
-  } catch {
-    const res = await api.get("/stylists", { params: { per_page: 50 } });
-    return toArray(unwrap(res), ["stylists", "staff"]);
-  }
+  const payload = await getStaff({ page: 1, per_page: 50, ...params });
+  return toArray(payload, ["stylists", "staff"]);
 }
 
 export async function fetchBookingSlots({ serviceId, stylistId, date }) {
@@ -47,10 +35,21 @@ export async function fetchBookingSlots({ serviceId, stylistId, date }) {
     date,
   });
   const data = payload?.data ?? payload ?? {};
-  return Array.isArray(data?.slots) ? data.slots : [];
+  if (!Array.isArray(data?.slots)) return [];
+  const unique = new Map();
+  for (const slot of data.slots) {
+    const rawTime = slot?.start_time ?? slot?.time ?? slot;
+    const match = String(rawTime ?? "").match(/^(\d{1,2}):(\d{2})/);
+    if (!match) continue;
+    const time = `${match[1].padStart(2, "0")}:${match[2]}`;
+    if (!unique.has(time)) {
+      unique.set(time, { ...(slot && typeof slot === "object" ? slot : {}), start_time: time });
+    }
+  }
+  return Array.from(unique.values());
 }
 
 export async function submitBookingAppointment(payload) {
   const res = await createAppointment(payload);
-  return res?.data ?? res;
+  return res?.data?.appointment ?? res?.data ?? res?.appointment ?? res;
 }

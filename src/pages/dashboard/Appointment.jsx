@@ -13,6 +13,7 @@ import { getServices } from "../../services/serviceApi";
 import { getStaff } from "../../services/Staffapi";
 import { getCustomers } from "../../services/customerApi";
 import { useAuth } from "../../context/AuthContext";
+import { getApiList, getApiMeta } from "../../services/api";
 
 const STATUS_STYLE = {
   confirmed: {
@@ -134,16 +135,15 @@ function Appointment() {
       };
 
       const payload = await getAppointments(params);
-      const list = Array.isArray(payload)
-        ? payload
-        : payload?.data ?? payload?.appointments ?? [];
+      const list = getApiList(payload, ["appointments"]);
+      const responseMeta = getApiMeta(payload);
 
       setAppointments(list);
       setMeta({
-        current_page: payload?.meta?.current_page ?? page,
-        per_page: payload?.meta?.per_page ?? 15,
-        last_page: payload?.meta?.last_page ?? 1,
-        total: payload?.meta?.total ?? list.length,
+        current_page: responseMeta.current_page ?? page,
+        per_page: responseMeta.per_page ?? 15,
+        last_page: responseMeta.last_page ?? 1,
+        total: responseMeta.total ?? list.length,
       });
     } catch (err) {
       setError(
@@ -157,7 +157,8 @@ function Appointment() {
   }, [page, statusFilter, dateFilter]);
 
   useEffect(() => {
-    fetchAppointments();
+    const request = setTimeout(() => { fetchAppointments(); }, 0);
+    return () => clearTimeout(request);
   }, [fetchAppointments]);
 
   const openCreateModal = async () => {
@@ -181,9 +182,9 @@ function Appointment() {
           : Promise.resolve({ data: [] }),
       ]);
 
-      const svcList = Array.isArray(svcRes) ? svcRes : svcRes?.data ?? [];
-      const styList = Array.isArray(styRes) ? styRes : styRes?.data ?? [];
-      const custList = Array.isArray(custRes) ? custRes : custRes?.data ?? [];
+      const svcList = getApiList(svcRes, ["services"]);
+      const styList = getApiList(styRes, ["stylists", "staff"]);
+      const custList = getApiList(custRes, ["customers"]);
 
       setServices(svcList);
       setStylists(styList);
@@ -201,40 +202,42 @@ function Appointment() {
       !createForm.stylist_id ||
       !createForm.appointment_date
     ) {
-      setSlots([]);
-      return;
+      const clearTimer = setTimeout(() => { setSlots([]); }, 0);
+      return () => clearTimeout(clearTimer);
     }
 
     let cancelled = false;
-    setSlotsLoading(true);
-    setFormError("");
-
-    getAvailability({
-      service_id: createForm.service_id,
-      stylist_id: createForm.stylist_id,
-      date: createForm.appointment_date,
-    })
-      .then((res) => {
-        if (cancelled) return;
-        const data = res?.data ?? res;
-        const nextSlots = Array.isArray(data?.slots) ? data.slots : [];
-        setSlots(nextSlots);
+    const request = setTimeout(() => {
+      setSlotsLoading(true);
+      setFormError("");
+      getAvailability({
+        service_id: createForm.service_id,
+        stylist_id: createForm.stylist_id,
+        date: createForm.appointment_date,
       })
-      .catch((err) => {
-        if (cancelled) return;
-        setSlots([]);
-        setFormError(
-          err?.response?.data?.message ||
-            err?.message ||
-            "Could not load availability slots."
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setSlotsLoading(false);
-      });
+        .then((res) => {
+          if (cancelled) return;
+          const data = res?.data ?? res;
+          const nextSlots = Array.isArray(data?.slots) ? data.slots : [];
+          setSlots(nextSlots);
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          setSlots([]);
+          setFormError(
+            err?.response?.data?.message ||
+              err?.message ||
+              "Could not load availability slots."
+          );
+        })
+        .finally(() => {
+          if (!cancelled) setSlotsLoading(false);
+        });
+    }, 0);
 
     return () => {
       cancelled = true;
+      clearTimeout(request);
     };
   }, [
     createOpen,

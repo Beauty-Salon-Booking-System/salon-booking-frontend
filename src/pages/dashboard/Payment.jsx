@@ -5,6 +5,7 @@ import {
 } from "../../services/paymentApi";
 import { getAppointments } from "../../services/appointmentApi";
 import { useAuth } from "../../context/AuthContext";
+import { getApiList, getApiMeta } from "../../services/api";
 
 function getPaymentId(item, index) {
   return item?.payment_id ?? item?.id ?? index;
@@ -79,16 +80,15 @@ function Payment() {
       };
 
       const payload = await getPayments(params);
-      const list = Array.isArray(payload)
-        ? payload
-        : payload?.data ?? payload?.payments ?? [];
+      const list = getApiList(payload, ["payments"]);
+      const responseMeta = getApiMeta(payload);
 
       setPayments(list);
       setMeta({
-        current_page: payload?.meta?.current_page ?? page,
-        per_page: payload?.meta?.per_page ?? 15,
-        last_page: payload?.meta?.last_page ?? 1,
-        total: payload?.meta?.total ?? list.length,
+        current_page: responseMeta.current_page ?? page,
+        per_page: responseMeta.per_page ?? 15,
+        last_page: responseMeta.last_page ?? 1,
+        total: responseMeta.total ?? list.length,
       });
     } catch (err) {
       setError(
@@ -102,7 +102,8 @@ function Payment() {
   }, [page, methodFilter, fromDate, toDate]);
 
   useEffect(() => {
-    fetchPayments();
+    const request = setTimeout(() => { fetchPayments(); }, 0);
+    return () => clearTimeout(request);
   }, [fetchPayments]);
 
   const summaryCards = useMemo(() => {
@@ -154,12 +155,8 @@ function Payment() {
         getAppointments({ status: "completed", per_page: 50 }),
       ]);
 
-      const listA = Array.isArray(inServiceRes)
-        ? inServiceRes
-        : inServiceRes?.data ?? [];
-      const listB = Array.isArray(completedRes)
-        ? completedRes
-        : completedRes?.data ?? [];
+      const listA = getApiList(inServiceRes, ["appointments"]);
+      const listB = getApiList(completedRes, ["appointments"]);
 
       const merged = [...listA, ...listB];
       const uniqueMap = new Map();
@@ -167,8 +164,9 @@ function Payment() {
         uniqueMap.set(getAptId(apt), apt);
       }
       setAppointments(Array.from(uniqueMap.values()));
-    } catch {
+    } catch (requestError) {
       setAppointments([]);
+      setFormError(requestError?.message || "Could not load appointments for payment.");
     } finally {
       setAptLoading(false);
     }

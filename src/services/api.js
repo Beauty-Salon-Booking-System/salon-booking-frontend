@@ -1,13 +1,16 @@
 import axios from "axios";
+import { clearAuth, getToken } from "../utils/auth";
 
 const rawBaseUrl =
-  import.meta.env.VITE_API_URL || "http://localhost:8000/api";
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  "https://salon-beauty-back-end.onrender.com/api";
 
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 60000, // ជួយទប់ cold start លើ Render free instance
+  timeout: 90000,
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
@@ -15,7 +18,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("salon_token");
+  const token = getToken();
   if (token) {
     config.headers = config.headers ?? {};
     config.headers.Authorization = `Bearer ${token}`;
@@ -30,8 +33,7 @@ api.interceptors.response.use(
     const data = error.response?.data;
 
     if (status === 401) {
-      localStorage.removeItem("salon_token");
-      localStorage.removeItem("salon_user");
+      clearAuth();
     }
 
     const validationMessage =
@@ -53,5 +55,28 @@ api.interceptors.response.use(
     return Promise.reject(normalizedError);
   }
 );
+
+export function unwrapApiResponse(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return payload;
+  }
+  if (payload.meta && Object.hasOwn(payload, "data")) return payload;
+  return Object.hasOwn(payload, "data") ? payload.data : payload;
+}
+
+export function getApiList(payload, keys = []) {
+  const roots = [payload, payload?.data, payload?.data?.data];
+  for (const root of roots) {
+    if (Array.isArray(root)) return root;
+    for (const key of keys) {
+      if (Array.isArray(root?.[key])) return root[key];
+    }
+  }
+  return [];
+}
+
+export function getApiMeta(payload) {
+  return payload?.meta ?? payload?.data?.meta ?? {};
+}
 
 export default api;

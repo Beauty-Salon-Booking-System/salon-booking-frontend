@@ -12,6 +12,8 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
+import { getCustomers } from "../../services/customerApi";
+import { toLocalDateISO } from "../../utils/date";
 import {
   fetchBookingServices,
   fetchBookingStylists,
@@ -22,8 +24,6 @@ import {
 const PENDING_BOOKING_KEY = "belle_pending_booking_draft";
 const CATEGORIES = ["All services", "Hair", "Skin & facial", "Nails", "Wellness"];
 const TAX_RATE = 0.05;
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80";
 
 function normalizeService(item, idx) {
   const rawId = item.service_id ?? item.id;
@@ -38,7 +38,7 @@ function normalizeService(item, idx) {
     category: item.category ?? "Hair",
     duration: Number(item.duration ?? item.duration_minutes ?? 60),
     price: Number(item.price ?? 0),
-    image: item.image_url ?? item.image ?? DEFAULT_IMAGE,
+    image: item.image_url ?? item.image ?? null,
   };
 }
 
@@ -56,6 +56,11 @@ function normalizeStylist(item, idx) {
   };
 }
 
+function formatTime(value) {
+  const match = String(value ?? "").match(/^(\d{1,2}):(\d{2})/);
+  return match ? `${match[1].padStart(2, "0")}:${match[2]}` : "";
+}
+
 function StylistTimeStepInline({
   stylists,
   loadingCatalog,
@@ -67,6 +72,8 @@ function StylistTimeStepInline({
   onSelectTime,
   slots,
   slotsLoading,
+  slotsError,
+  onRetrySlots,
   onBack,
   onNext,
   isAuthenticated,
@@ -149,8 +156,7 @@ function StylistTimeStepInline({
           ) : slots.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {slots.map((slot) => {
-                const rawStart = slot?.start_time ?? slot;
-                const value = String(rawStart).slice(0, 5);
+                const value = formatTime(slot?.start_time ?? slot?.time ?? slot);
                 const active = selectedTime === value;
                 return (
                   <button
@@ -169,16 +175,11 @@ function StylistTimeStepInline({
               })}
             </div>
           ) : (
-            <div className="space-y-2">
-              <p className="text-xs text-[#8C837A]">
-                No slots returned for this date — choose a start time:
+            <div>
+              <p className={`text-xs ${slotsError ? "text-rose-700" : "text-[#8C837A]"}`}>
+                {slotsError || "No available times for this service, specialist, and date."}
               </p>
-              <input
-                type="time"
-                value={selectedTime}
-                onChange={(e) => onSelectTime(e.target.value)}
-                className="w-full rounded-xl border border-[#E5DDD3] bg-white px-3.5 py-2 text-sm text-[#232028]"
-              />
+              {slotsError && <button type="button" onClick={onRetrySlots} className="mt-2 text-xs font-medium text-[#232028] underline">Retry availability</button>}
             </div>
           )}
         </div>
@@ -196,7 +197,7 @@ function StylistTimeStepInline({
 
         <button
           type="button"
-          disabled={!selectedStylistId || !selectedDate || !selectedTime}
+          disabled={!selectedStylistId || !selectedDate || !selectedTime || slotsLoading || slots.length === 0}
           onClick={onNext}
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#232028] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#35313C] disabled:opacity-50"
         >
@@ -227,6 +228,12 @@ function ReviewConfirmStepInline({
   onChangeNotes,
   submitting,
   submitError,
+  customers,
+  customersLoading,
+  customerId,
+  onChangeCustomerId,
+  canChooseCustomer,
+  customerLoadError,
   onBack,
   onSubmit,
 }) {
@@ -243,6 +250,26 @@ function ReviewConfirmStepInline({
         {submitError && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
             {submitError}
+          </div>
+        )}
+
+        {canChooseCustomer && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#5A524C]">Customer</label>
+            <select
+              required
+              value={customerId}
+              onChange={(event) => onChangeCustomerId(event.target.value)}
+              disabled={customersLoading}
+              className="w-full rounded-xl border border-[#E5DDD3] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#232028] disabled:opacity-60"
+            >
+              <option value="">{customersLoading ? "Loading customers..." : "Select a customer"}</option>
+              {customers.map((customer) => {
+                const id = customer.customer_id ?? customer.id;
+                return id ? <option key={id} value={id}>{customer.full_name ?? customer.name ?? `Customer #${id}`}</option> : null;
+              })}
+            </select>
+            {customerLoadError && <p className="mt-1 text-xs text-rose-700">{customerLoadError}</p>}
           </div>
         )}
 
@@ -347,15 +374,22 @@ function ReviewConfirmStepInline({
 export default function BookVisit({ onNextStep }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin, isReceptionist } = useAuth();
+  const canChooseCustomer = isAdmin || isReceptionist;
 
   const [servicesList, setServicesList] = useState([]);
   const [stylistsList, setStylistsList] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
+  const [customers, setCustomers] = useState([]);
+  const [customersLoading, setCustomersLoading] = useState(false);
+  const [customerId, setCustomerId] = useState("");
+  const [customerLoadError, setCustomerLoadError] = useState("");
 
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState("");
+  const [slotsRequestKey, setSlotsRequestKey] = useState(0);
 
   const [step, setStep] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState("All services");
@@ -363,9 +397,9 @@ export default function BookVisit({ onNextStep }) {
   const [selectedServiceIds, setSelectedServiceIds] = useState([]);
   const [selectedStylistId, setSelectedStylistId] = useState("");
   const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    () => toLocalDateISO()
   );
-  const [selectedTime, setSelectedTime] = useState("10:00");
+  const [selectedTime, setSelectedTime] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [notes, setNotes] = useState("");
@@ -378,8 +412,11 @@ export default function BookVisit({ onNextStep }) {
 
   useEffect(() => {
     if (!user) return;
-    setCustomerName((prev) => prev || user.full_name || user.name || "");
-    setCustomerEmail((prev) => prev || user.email || "");
+    const updateProfile = setTimeout(() => {
+      setCustomerName((prev) => prev || user.full_name || user.name || "");
+      setCustomerEmail((prev) => prev || user.email || "");
+    }, 0);
+    return () => clearTimeout(updateProfile);
   }, [user]);
 
   const loadCatalog = useCallback(async () => {
@@ -426,39 +463,70 @@ export default function BookVisit({ onNextStep }) {
   }, []);
 
   useEffect(() => {
-    loadCatalog();
+    const request = setTimeout(() => { loadCatalog(); }, 0);
+    return () => clearTimeout(request);
   }, [loadCatalog]);
 
-  // Restore draft after login, then validate IDs against loaded catalog
+  // Restore a pending booking only after the server catalog is ready.
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(PENDING_BOOKING_KEY);
-      if (!saved) return;
-      const draft = JSON.parse(saved);
+    if (!isAuthenticated || catalogLoading) return;
+    const restoreTimer = setTimeout(() => {
+      try {
+        const saved = sessionStorage.getItem(PENDING_BOOKING_KEY);
+        if (!saved) return;
+        const draft = JSON.parse(saved);
 
-      if (Array.isArray(draft.selectedServiceIds) && draft.selectedServiceIds.length > 0) {
-        setSelectedServiceIds(draft.selectedServiceIds);
-      }
-      if (draft.selectedStylistId) {
-        setSelectedStylistId(String(draft.selectedStylistId));
-      }
-      if (draft.selectedDate) setSelectedDate(draft.selectedDate);
-      if (draft.selectedTime) {
-        setSelectedTime(String(draft.selectedTime).slice(0, 5));
-      }
-      if (draft.notes) setNotes(draft.notes);
+        if (Array.isArray(draft.selectedServiceIds) && draft.selectedServiceIds.length > 0) {
+          const validServiceIds = new Set(servicesList.map((service) => service.apiId));
+          const restoredIds = draft.selectedServiceIds
+            .map(Number)
+            .filter((id) => validServiceIds.has(id));
+          if (restoredIds.length > 0) setSelectedServiceIds([restoredIds[0]]);
+        }
+        if (draft.selectedStylistId) {
+          const validStylistIds = new Set(stylistsList.map((stylist) => String(stylist.apiId)));
+          if (validStylistIds.has(String(draft.selectedStylistId))) {
+            setSelectedStylistId(String(draft.selectedStylistId));
+          }
+        }
+        if (draft.selectedDate) setSelectedDate(draft.selectedDate);
+        if (draft.selectedTime) setSelectedTime(String(draft.selectedTime).slice(0, 5));
+        if (draft.notes) setNotes(draft.notes);
+        if (canChooseCustomer && draft.customerId) setCustomerId(String(draft.customerId));
 
-      if (isAuthenticated) {
         setStep(draft.step ?? 3);
-        setAuthNotice(
-          "បានចូលគណនីរួចរាល់ — សូមពិនិត្យ និងបញ្ជាក់ការកក់របស់អ្នក។"
-        );
+        setAuthNotice("Signed in. Review the restored booking details before confirming.");
+        sessionStorage.removeItem(PENDING_BOOKING_KEY);
+      } catch {
         sessionStorage.removeItem(PENDING_BOOKING_KEY);
       }
-    } catch {
-      sessionStorage.removeItem(PENDING_BOOKING_KEY);
-    }
-  }, [isAuthenticated]);
+    }, 0);
+    return () => clearTimeout(restoreTimer);
+  }, [isAuthenticated, catalogLoading, servicesList, stylistsList, canChooseCustomer]);
+
+  useEffect(() => {
+    if (!canChooseCustomer || !isAuthenticated) return;
+    let active = true;
+    const customerTimer = setTimeout(() => {
+      setCustomersLoading(true);
+      setCustomerLoadError("");
+      getCustomers({ per_page: 100 })
+        .then((payload) => {
+          if (!active) return;
+          const list = Array.isArray(payload)
+            ? payload
+            : payload?.data?.data ?? payload?.data ?? payload?.customers ?? [];
+          setCustomers(Array.isArray(list) ? list : []);
+        })
+        .catch((error) => {
+          if (active) setCustomerLoadError(error?.message || "Could not load customers.");
+        })
+        .finally(() => {
+          if (active) setCustomersLoading(false);
+        });
+    }, 0);
+    return () => { active = false; clearTimeout(customerTimer); };
+  }, [canChooseCustomer, isAuthenticated]);
 
   const selectedServices = useMemo(
     () =>
@@ -478,40 +546,47 @@ export default function BookVisit({ onNextStep }) {
 
   useEffect(() => {
     if (!primaryServiceApiId || !selectedStylistApiId || !selectedDate) {
-      setSlots([]);
-      return;
+      const clearTimer = setTimeout(() => { setSlots([]); }, 0);
+      return () => clearTimeout(clearTimer);
     }
     let active = true;
-    setSlotsLoading(true);
-    fetchBookingSlots({
-      serviceId: primaryServiceApiId,
-      stylistId: selectedStylistApiId,
-      date: selectedDate,
-    })
-      .then((nextSlots) => {
-        if (!active) return;
-        setSlots(nextSlots);
-        if (nextSlots.length > 0) {
-          const first = String(nextSlots[0]?.start_time ?? nextSlots[0]).slice(0, 5);
-          setSelectedTime((prev) => {
-            const exists = nextSlots.some(
-              (s) => String(s?.start_time ?? s).slice(0, 5) === prev
-            );
-            return exists ? prev : first;
-          });
-        }
+    const request = setTimeout(() => {
+      setSlotsLoading(true);
+      setSlotsError("");
+      fetchBookingSlots({
+        serviceId: primaryServiceApiId,
+        stylistId: selectedStylistApiId,
+        date: selectedDate,
       })
-      .catch(() => {
-        if (active) setSlots([]);
-      })
-      .finally(() => {
-        if (active) setSlotsLoading(false);
-      });
+        .then((nextSlots) => {
+          if (!active) return;
+          setSlots(nextSlots);
+          if (nextSlots.length > 0) {
+            const first = formatTime(nextSlots[0]?.start_time ?? nextSlots[0]?.time ?? nextSlots[0]);
+            setSelectedTime((prev) => {
+              const exists = nextSlots.some(
+                (s) => formatTime(s?.start_time ?? s?.time ?? s) === prev
+              );
+              return exists ? prev : first;
+            });
+          }
+        })
+        .catch((error) => {
+          if (active) {
+            setSlots([]);
+            setSlotsError(error?.message || "Could not load availability. Please retry.");
+          }
+        })
+        .finally(() => {
+          if (active) setSlotsLoading(false);
+        });
+    }, 0);
 
     return () => {
       active = false;
+      clearTimeout(request);
     };
-  }, [primaryServiceApiId, selectedStylistApiId, selectedDate]);
+  }, [primaryServiceApiId, selectedStylistApiId, selectedDate, slotsRequestKey]);
 
   const redirectToAuth = (targetStep = 3) => {
     const draft = {
@@ -521,6 +596,7 @@ export default function BookVisit({ onNextStep }) {
       selectedDate,
       selectedTime,
       notes,
+      customerId,
     };
     sessionStorage.setItem(PENDING_BOOKING_KEY, JSON.stringify(draft));
     navigate("/login", {
@@ -532,9 +608,7 @@ export default function BookVisit({ onNextStep }) {
     if (!apiId) return;
     setSubmitError("");
     setSelectedServiceIds((prev) =>
-      prev.some((id) => Number(id) === Number(apiId))
-        ? prev.filter((item) => Number(item) !== Number(apiId))
-        : [...prev, apiId]
+      prev.length === 1 && Number(prev[0]) === Number(apiId) ? [] : [Number(apiId)]
     );
   };
 
@@ -573,11 +647,23 @@ export default function BookVisit({ onNextStep }) {
       return;
     }
 
+    const inferredCustomerId = user?.customer_id ?? user?.customer?.customer_id ?? "";
+    const bookingCustomerId = canChooseCustomer ? customerId : inferredCustomerId;
+    if (!bookingCustomerId || !Number.isInteger(Number(bookingCustomerId)) || Number(bookingCustomerId) < 1) {
+      setSubmitError(
+        canChooseCustomer
+          ? "Select a customer before confirming this appointment."
+          : "Your account is not linked to a customer profile yet. Contact the salon to complete your profile."
+      );
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError("");
 
     try {
       const created = await submitBookingAppointment({
+        customer_id: Number(bookingCustomerId),
         service_id: primaryServiceApiId,
         stylist_id: selectedStylistApiId,
         appointment_date: selectedDate,
@@ -589,7 +675,7 @@ export default function BookVisit({ onNextStep }) {
         customerName || user?.full_name || user?.name || "Customer";
 
       const newBooking = {
-        id: created?.appointment_id ?? created?.id ?? Date.now(),
+        id: created?.appointment_id ?? created?.id ?? `${selectedDate}-${selectedTime}-${selectedStylistApiId}`,
         services: selectedServices,
         serviceIds: selectedServiceIds,
         stylistId: selectedStylistApiId,
@@ -611,7 +697,7 @@ export default function BookVisit({ onNextStep }) {
       setIsConfirmed(true);
       if (onNextStep) onNextStep(newBooking);
     } catch (err) {
-      const apiErrors = err?.response?.data?.errors;
+      const apiErrors = err?.errors ?? err?.response?.data?.errors;
       const firstValidation = apiErrors
         ? Object.values(apiErrors).flat()[0]
         : null;
@@ -776,6 +862,12 @@ export default function BookVisit({ onNextStep }) {
                 onChangeName={setCustomerName}
                 customerEmail={customerEmail}
                 onChangeEmail={setCustomerEmail}
+                customers={customers}
+                customersLoading={customersLoading}
+                customerId={customerId}
+                onChangeCustomerId={setCustomerId}
+                canChooseCustomer={canChooseCustomer}
+                customerLoadError={customerLoadError}
                 notes={notes}
                 onChangeNotes={setNotes}
                 submitting={submitting}
@@ -834,11 +926,15 @@ export default function BookVisit({ onNextStep }) {
                               }`}
                             >
                               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#F2ECE4]">
-                                <img
-                                  src={service.image}
-                                  alt={service.title}
-                                  className="h-full w-full object-cover"
-                                />
+                                {service.image ? (
+                                  <img
+                                    src={service.image}
+                                    alt={service.title}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="grid h-full place-items-center text-xs text-[#8C837A]">No image</div>
+                                )}
                                 {isSelected && (
                                   <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#232028]">
                                     <FiCheck className="w-3 h-3" />
@@ -893,6 +989,8 @@ export default function BookVisit({ onNextStep }) {
                     onSelectTime={setSelectedTime}
                     slots={slots}
                     slotsLoading={slotsLoading}
+                    slotsError={slotsError}
+                    onRetrySlots={() => setSlotsRequestKey((key) => key + 1)}
                     onBack={() => setStep(1)}
                     onNext={() => {
                       if (!isAuthenticated) {

@@ -6,7 +6,6 @@ export default function ReviewConfirmStep({
   selectedDate,
   selectedTime,
   totalDuration = 0,
-  subtotal = 0,
   taxAmount = 0,
   totalPrice = 0,
   customerName,
