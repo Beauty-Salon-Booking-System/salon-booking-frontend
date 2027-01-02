@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   FiCheck,
@@ -9,6 +9,7 @@ import {
   FiCalendar,
   FiClock,
   FiUser,
+  FiRefreshCw,
 } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -21,77 +22,34 @@ import {
 const PENDING_BOOKING_KEY = "belle_pending_booking_draft";
 const CATEGORIES = ["All services", "Hair", "Skin & facial", "Nails", "Wellness"];
 const TAX_RATE = 0.05;
-
-const FALLBACK_SERVICES = [
-  {
-    id: "fallback-1",
-    apiId: null,
-    title: "Signature haircut",
-    description: "A fresh shape, beautifully you.",
-    category: "Hair",
-    duration: 60,
-    price: 50,
-    image:
-      "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "fallback-2",
-    apiId: null,
-    title: "Radiance facial",
-    description: "Restore your natural, healthy glow.",
-    category: "Skin & facial",
-    duration: 60,
-    price: 75,
-    image:
-      "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "fallback-3",
-    apiId: null,
-    title: "Classic manicure",
-    description: "A little polish. A lovely finish.",
-    category: "Nails",
-    duration: 45,
-    price: 35,
-    image:
-      "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=800&q=80",
-  },
-];
-
-const FALLBACK_TIME_SLOTS = [
-  "09:00",
-  "10:00",
-  "11:30",
-  "13:00",
-  "14:30",
-  "16:00",
-];
+const DEFAULT_IMAGE =
+  "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80";
 
 function normalizeService(item, idx) {
-  const realId = item.service_id ?? item.id;
-  const parsedId = realId != null ? Number(realId) : null;
-  const validApiId = parsedId != null && !Number.isNaN(parsedId) ? parsedId : null;
+  const rawId = item.service_id ?? item.id;
+  const parsedId = rawId != null ? Number(rawId) : NaN;
+  const validId = !Number.isNaN(parsedId) && parsedId > 0 ? parsedId : null;
 
   return {
-    id: validApiId ?? `fallback-${idx + 1}`,
-    apiId: validApiId,
+    id: validId ?? `svc-${idx}`,
+    apiId: validId,
     title: item.service_name ?? item.title ?? item.name ?? "Service",
     description: item.description ?? "",
     category: item.category ?? "Hair",
     duration: Number(item.duration ?? item.duration_minutes ?? 60),
     price: Number(item.price ?? 0),
-    image: item.image_url ?? item.image ?? FALLBACK_SERVICES[0].image,
+    image: item.image_url ?? item.image ?? DEFAULT_IMAGE,
   };
 }
 
 function normalizeStylist(item, idx) {
-  const realId = item.stylist_id ?? item.id;
-  const parsedId = realId != null ? Number(realId) : null;
-  const validApiId = parsedId != null && !Number.isNaN(parsedId) ? parsedId : null;
+  const rawId = item.stylist_id ?? item.id;
+  const parsedId = rawId != null ? Number(rawId) : NaN;
+  const validId = !Number.isNaN(parsedId) && parsedId > 0 ? parsedId : null;
 
   return {
-    id: validApiId ?? `stylist-${idx + 1}`,
-    apiId: validApiId,
+    id: validId ?? `sty-${idx}`,
+    apiId: validId,
     name: item.full_name ?? item.name ?? `Stylist #${idx + 1}`,
     skills: item.skills ?? item.specialty ?? "Specialist",
     isActive: Boolean(item.is_active ?? true),
@@ -100,6 +58,7 @@ function normalizeStylist(item, idx) {
 
 function StylistTimeStepInline({
   stylists,
+  loadingCatalog,
   selectedStylistId,
   onSelectStylist,
   selectedDate,
@@ -112,11 +71,6 @@ function StylistTimeStepInline({
   onNext,
   isAuthenticated,
 }) {
-  const displaySlots =
-    slots.length > 0
-      ? slots.map((s) => String(s.start_time ?? s).slice(0, 5))
-      : FALLBACK_TIME_SLOTS;
-
   return (
     <div className="space-y-6 rounded-2xl border border-[#EDE7DF] bg-white p-6 shadow-xs">
       <div>
@@ -124,41 +78,52 @@ function StylistTimeStepInline({
           Choose your specialist &amp; time
         </h2>
         <p className="mt-1 text-xs text-[#8C837A]">
-          Select an available stylist, date, and time slot.
+          Live stylists and available slots loaded from the server.
         </p>
       </div>
 
+      {/* Stylists from server */}
       <div>
         <label className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#232028]">
           <FiUser className="h-3.5 w-3.5" />
           <span>Specialist</span>
         </label>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-          {stylists.map((st) => {
-            const active = String(selectedStylistId) === String(st.id);
-            return (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => onSelectStylist(st.id)}
-                className={`cursor-pointer rounded-xl border p-3.5 text-left transition ${
-                  active
-                    ? "border-[#232028] bg-[#FAF7F2] ring-1 ring-[#232028]"
-                    : "border-[#EDE7DF] bg-white hover:border-[#D6CEC3]"
-                }`}
-              >
-                <div className="text-sm font-semibold text-[#232028]">
-                  {st.name}
-                </div>
-                <div className="mt-0.5 text-xs text-[#8C837A] line-clamp-1">
-                  {st.skills}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+
+        {loadingCatalog ? (
+          <p className="text-xs text-[#8C837A]">Loading stylists...</p>
+        ) : stylists.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#E5DDD3] bg-[#FAF7F2] p-4 text-xs text-[#7A7068]">
+            No active stylists found on the server yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+            {stylists.map((st) => {
+              const active = String(selectedStylistId) === String(st.id);
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => onSelectStylist(st.id)}
+                  className={`cursor-pointer rounded-xl border p-3.5 text-left transition ${
+                    active
+                      ? "border-[#232028] bg-[#FAF7F2] ring-1 ring-[#232028]"
+                      : "border-[#EDE7DF] bg-white hover:border-[#D6CEC3]"
+                  }`}
+                >
+                  <div className="text-sm font-semibold text-[#232028]">
+                    {st.name}
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#8C837A] line-clamp-1">
+                    {st.skills}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
+      {/* Date & Server Slots */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#232028]">
@@ -176,27 +141,46 @@ function StylistTimeStepInline({
         <div>
           <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#232028]">
             <FiClock className="h-3.5 w-3.5" />
-            <span>Time slot {slotsLoading ? "(checking...)" : ""}</span>
+            <span>Available slots {slotsLoading ? "(checking...)" : ""}</span>
           </label>
-          <div className="flex flex-wrap gap-2">
-            {displaySlots.map((slot) => {
-              const active = selectedTime === slot;
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => onSelectTime(slot)}
-                  className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                    active
-                      ? "border-[#232028] bg-[#232028] text-white"
-                      : "border-[#E5DDD3] bg-white text-[#5A524C] hover:bg-[#FAF7F2]"
-                  }`}
-                >
-                  {slot}
-                </button>
-              );
-            })}
-          </div>
+
+          {slotsLoading ? (
+            <p className="text-xs text-[#8C837A]">Checking server availability...</p>
+          ) : slots.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {slots.map((slot) => {
+                const rawStart = slot?.start_time ?? slot;
+                const value = String(rawStart).slice(0, 5);
+                const active = selectedTime === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => onSelectTime(value)}
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? "border-[#232028] bg-[#232028] text-white"
+                        : "border-[#E5DDD3] bg-white text-[#5A524C] hover:bg-[#FAF7F2]"
+                    }`}
+                  >
+                    {value}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-xs text-[#8C837A]">
+                No slots returned for this date — choose a start time:
+              </p>
+              <input
+                type="time"
+                value={selectedTime}
+                onChange={(e) => onSelectTime(e.target.value)}
+                className="w-full rounded-xl border border-[#E5DDD3] bg-white px-3.5 py-2 text-sm text-[#232028]"
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -365,11 +349,13 @@ export default function BookVisit({ onNextStep }) {
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
 
-  const [servicesList, setServicesList] = useState(FALLBACK_SERVICES);
+  const [servicesList, setServicesList] = useState([]);
   const [stylistsList, setStylistsList] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
+
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
-  const [catalogLoaded, setCatalogLoaded] = useState(false);
 
   const [step, setStep] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState("All services");
@@ -396,57 +382,61 @@ export default function BookVisit({ onNextStep }) {
     setCustomerEmail((prev) => prev || user.email || "");
   }, [user]);
 
-  useEffect(() => {
-    let active = true;
+  const loadCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    setCatalogError("");
 
-    Promise.all([fetchBookingServices(), fetchBookingStylists()])
-      .then(([svcRaw, styRaw]) => {
-        if (!active) return;
+    try {
+      const [svcRaw, styRaw] = await Promise.all([
+        fetchBookingServices(),
+        fetchBookingStylists(),
+      ]);
 
-        if (svcRaw.length > 0) {
-          const normalizedSvc = svcRaw.map(normalizeService);
-          setServicesList(normalizedSvc);
-          setSelectedServiceIds((prev) => {
-            const validIds = new Set(normalizedSvc.map((s) => s.id));
-            const kept = prev.filter((id) => validIds.has(id));
-            return kept.length > 0 ? kept : [normalizedSvc[0].id];
-          });
-        }
+      const normalizedSvc = svcRaw.map(normalizeService).filter((s) => s.apiId != null);
+      const normalizedSty = styRaw
+        .map(normalizeStylist)
+        .filter((s) => s.apiId != null && s.isActive);
 
-        if (styRaw.length > 0) {
-          const normalizedSty = styRaw
-            .map(normalizeStylist)
-            .filter((s) => s.isActive);
-          setStylistsList(normalizedSty);
-          setSelectedStylistId((prev) => {
-            const validIds = new Set(normalizedSty.map((s) => String(s.id)));
-            return prev && validIds.has(String(prev))
-              ? prev
-              : String(normalizedSty[0]?.id ?? "");
-          });
-        }
-      })
-      .catch(() => {
-        // រក្សា FALLBACK_SERVICES
-      })
-      .finally(() => {
-        if (active) setCatalogLoaded(true);
+      setServicesList(normalizedSvc);
+      setStylistsList(normalizedSty);
+
+      setSelectedServiceIds((prev) => {
+        const validIds = new Set(normalizedSvc.map((s) => s.apiId));
+        const kept = prev.filter((id) => validIds.has(Number(id)));
+        if (kept.length > 0) return kept;
+        return normalizedSvc[0] ? [normalizedSvc[0].apiId] : [];
       });
 
-    return () => {
-      active = false;
-    };
+      setSelectedStylistId((prev) => {
+        const validIds = new Set(normalizedSty.map((s) => String(s.apiId)));
+        if (prev && validIds.has(String(prev))) return String(prev);
+        return normalizedSty[0] ? String(normalizedSty[0].apiId) : "";
+      });
+    } catch (err) {
+      setServicesList([]);
+      setStylistsList([]);
+      setCatalogError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to load services and stylists from server."
+      );
+    } finally {
+      setCatalogLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
+  // Restore draft after login, then validate IDs against loaded catalog
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(PENDING_BOOKING_KEY);
       if (!saved) return;
       const draft = JSON.parse(saved);
-      if (
-        Array.isArray(draft.selectedServiceIds) &&
-        draft.selectedServiceIds.length > 0
-      ) {
+
+      if (Array.isArray(draft.selectedServiceIds) && draft.selectedServiceIds.length > 0) {
         setSelectedServiceIds(draft.selectedServiceIds);
       }
       if (draft.selectedStylistId) {
@@ -457,6 +447,7 @@ export default function BookVisit({ onNextStep }) {
         setSelectedTime(String(draft.selectedTime).slice(0, 5));
       }
       if (draft.notes) setNotes(draft.notes);
+
       if (isAuthenticated) {
         setStep(draft.step ?? 3);
         setAuthNotice(
@@ -470,7 +461,10 @@ export default function BookVisit({ onNextStep }) {
   }, [isAuthenticated]);
 
   const selectedServices = useMemo(
-    () => servicesList.filter((s) => selectedServiceIds.includes(s.id)),
+    () =>
+      servicesList.filter((s) =>
+        selectedServiceIds.some((id) => Number(id) === Number(s.apiId))
+      ),
     [servicesList, selectedServiceIds]
   );
 
@@ -478,7 +472,7 @@ export default function BookVisit({ onNextStep }) {
   const primaryServiceApiId = primaryService?.apiId ?? null;
 
   const selectedStylist = stylistsList.find(
-    (st) => String(st.id) === String(selectedStylistId)
+    (st) => String(st.apiId) === String(selectedStylistId)
   );
   const selectedStylistApiId = selectedStylist?.apiId ?? null;
 
@@ -495,7 +489,17 @@ export default function BookVisit({ onNextStep }) {
       date: selectedDate,
     })
       .then((nextSlots) => {
-        if (active) setSlots(nextSlots);
+        if (!active) return;
+        setSlots(nextSlots);
+        if (nextSlots.length > 0) {
+          const first = String(nextSlots[0]?.start_time ?? nextSlots[0]).slice(0, 5);
+          setSelectedTime((prev) => {
+            const exists = nextSlots.some(
+              (s) => String(s?.start_time ?? s).slice(0, 5) === prev
+            );
+            return exists ? prev : first;
+          });
+        }
       })
       .catch(() => {
         if (active) setSlots([]);
@@ -524,10 +528,13 @@ export default function BookVisit({ onNextStep }) {
     });
   };
 
-  const toggleService = (id) => {
+  const toggleService = (apiId) => {
+    if (!apiId) return;
     setSubmitError("");
     setSelectedServiceIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.some((id) => Number(id) === Number(apiId))
+        ? prev.filter((item) => Number(item) !== Number(apiId))
+        : [...prev, apiId]
     );
   };
 
@@ -557,14 +564,12 @@ export default function BookVisit({ onNextStep }) {
     }
 
     if (!primaryServiceApiId) {
-      setSubmitError(
-        "សូមជ្រើសរើសសេវាកម្មដែលមាននៅក្នុងប្រព័ន្ធ (Service ID មិនត្រឹមត្រូវ)។"
-      );
+      setSubmitError("សូមជ្រើសរើសសេវាកម្មដែលមាននៅលើ server មុនពេលបញ្ជាក់។");
       return;
     }
 
     if (!selectedStylistApiId) {
-      setSubmitError("សូមជ្រើសរើសអ្នកជំនាញ (Stylist) មុនពេលបញ្ជាក់។");
+      setSubmitError("សូមជ្រើសរើសអ្នកជំនាញដែលមាននៅលើ server មុនពេលបញ្ជាក់។");
       return;
     }
 
@@ -626,28 +631,41 @@ export default function BookVisit({ onNextStep }) {
     setAuthNotice("");
     setSubmitError("");
     setStep(1);
-    setSelectedServiceIds(servicesList[0] ? [servicesList[0].id] : []);
+    setSelectedServiceIds(servicesList[0] ? [servicesList[0].apiId] : []);
     setNotes("");
+    loadCatalog();
   };
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#232028] flex flex-col justify-between font-sans">
       <div>
         <main className="max-w-7xl mx-auto px-6 sm:px-10 pt-10 pb-16">
-          <div className="max-w-xl">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A9188] font-medium">
-              {step === 3 ? "Almost yours" : "Your moment of care"}
-            </p>
-            <h1 className="mt-2 font-serif text-4xl sm:text-[42px] leading-tight text-[#232028] font-normal">
-              {step === 3
-                ? "Make time for yourself."
-                : "A little time, just for you."}
-            </h1>
-            <p className="mt-2.5 text-sm text-[#8C837A]">
-              {step === 3
-                ? "One last look at the details, then leave the rest to us."
-                : "Discover your next feel-good ritual. Choose one or more services for your visit."}
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-xl">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A9188] font-medium">
+                {step === 3 ? "Almost yours" : "Your moment of care"}
+              </p>
+              <h1 className="mt-2 font-serif text-4xl sm:text-[42px] leading-tight text-[#232028] font-normal">
+                {step === 3
+                  ? "Make time for yourself."
+                  : "A little time, just for you."}
+              </h1>
+              <p className="mt-2.5 text-sm text-[#8C837A]">
+                {step === 3
+                  ? "One last look at the details, then leave the rest to us."
+                  : "Live services and specialists synced directly from the salon server."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={loadCatalog}
+              disabled={catalogLoading}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E5DDD3] bg-white px-4 py-2 text-xs font-medium text-[#232028] hover:bg-[#FAF7F2] disabled:opacity-50"
+            >
+              <FiRefreshCw className={`h-3.5 w-3.5 ${catalogLoading ? "animate-spin" : ""}`} />
+              <span>{catalogLoading ? "Syncing..." : "Refresh catalog"}</span>
+            </button>
           </div>
 
           {authNotice && (
@@ -656,12 +674,20 @@ export default function BookVisit({ onNextStep }) {
             </div>
           )}
 
-          {catalogLoaded && !primaryServiceApiId && selectedServices.length > 0 && (
-            <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-              កំពុងប្រើទិន្នន័យបម្រុង — សូមផ្ទៀងផ្ទាត់ការតភ្ជាប់ API `/services` ដើម្បីទទួលបាន Service ID ពិត។
+          {catalogError && (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+              <span>{catalogError}</span>
+              <button
+                type="button"
+                onClick={loadCatalog}
+                className="rounded-lg border border-rose-300 bg-white px-3 py-1 font-medium"
+              >
+                Retry
+              </button>
             </div>
           )}
 
+          {/* 3-Step Progress Bar */}
           <div className="mt-9 pb-5 border-b border-[#EDE7DF] grid grid-cols-3 gap-4 text-xs">
             <button
               type="button"
@@ -783,69 +809,82 @@ export default function BookVisit({ onNextStep }) {
                       })}
                     </div>
 
-                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-                      {filteredServices.map((service) => {
-                        const isSelected = selectedServiceIds.includes(service.id);
-                        return (
-                          <div
-                            key={service.id}
-                            onClick={() => toggleService(service.id)}
-                            className={`group rounded-2xl bg-white p-3 cursor-pointer border ${
-                              isSelected
-                                ? "border-[#232028]/30 shadow-md"
-                                : "border-[#EDE7DF] hover:border-[#D6CEC3]"
-                            }`}
-                          >
-                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#F2ECE4]">
-                              <img
-                                src={service.image}
-                                alt={service.title}
-                                className="h-full w-full object-cover"
-                              />
-                              {isSelected && (
-                                <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#232028]">
-                                  <FiCheck className="w-3 h-3" />
-                                  Selected
-                                </span>
-                              )}
-                            </div>
+                    {catalogLoading ? (
+                      <div className="mt-6 rounded-2xl border border-[#EDE7DF] bg-white p-8 text-center text-sm text-[#8C837A]">
+                        Loading services from server...
+                      </div>
+                    ) : filteredServices.length === 0 ? (
+                      <div className="mt-6 rounded-2xl border border-[#EDE7DF] bg-white p-8 text-center text-sm text-[#8C837A]">
+                        No services available from server for this category.
+                      </div>
+                    ) : (
+                      <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                        {filteredServices.map((service) => {
+                          const isSelected = selectedServiceIds.some(
+                            (id) => Number(id) === Number(service.apiId)
+                          );
+                          return (
+                            <div
+                              key={service.apiId}
+                              onClick={() => toggleService(service.apiId)}
+                              className={`group rounded-2xl bg-white p-3 cursor-pointer border ${
+                                isSelected
+                                  ? "border-[#232028]/30 shadow-md"
+                                  : "border-[#EDE7DF] hover:border-[#D6CEC3]"
+                              }`}
+                            >
+                              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#F2ECE4]">
+                                <img
+                                  src={service.image}
+                                  alt={service.title}
+                                  className="h-full w-full object-cover"
+                                />
+                                {isSelected && (
+                                  <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#232028]">
+                                    <FiCheck className="w-3 h-3" />
+                                    Selected
+                                  </span>
+                                )}
+                              </div>
 
-                            <div className="mt-3.5 px-1">
-                              <h3 className="text-[15px] font-semibold text-[#232028]">
-                                {service.title}
-                              </h3>
-                              <p className="mt-1 text-xs text-[#9A9188] line-clamp-1">
-                                {service.description}
-                              </p>
-                              <div className="mt-4 flex items-center justify-between">
-                                <span className="text-xs text-[#6E655E]">
-                                  {service.duration} min &middot;{" "}
-                                  <strong className="text-[#232028]">
-                                    ${service.price}
-                                  </strong>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleService(service.id);
-                                  }}
-                                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#E5DDD3]"
-                                >
-                                  {isSelected ? "Selected" : "Select"}
-                                </button>
+                              <div className="mt-3.5 px-1">
+                                <h3 className="text-[15px] font-semibold text-[#232028]">
+                                  {service.title}
+                                </h3>
+                                <p className="mt-1 text-xs text-[#9A9188] line-clamp-1">
+                                  {service.description}
+                                </p>
+                                <div className="mt-4 flex items-center justify-between">
+                                  <span className="text-xs text-[#6E655E]">
+                                    {service.duration} min &middot;{" "}
+                                    <strong className="text-[#232028]">
+                                      ${service.price}
+                                    </strong>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleService(service.apiId);
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#E5DDD3]"
+                                  >
+                                    {isSelected ? "Selected" : "Select"}
+                                  </button>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </>
                 )}
 
                 {step === 2 && (
                   <StylistTimeStepInline
                     stylists={stylistsList}
+                    loadingCatalog={catalogLoading}
                     selectedStylistId={selectedStylistId}
                     onSelectStylist={setSelectedStylistId}
                     selectedDate={selectedDate}
@@ -878,7 +917,7 @@ export default function BookVisit({ onNextStep }) {
                       <div className="mt-4 pb-4 border-b border-[#EDE7DF] space-y-3">
                         {selectedServices.map((service) => (
                           <div
-                            key={service.id}
+                            key={service.apiId}
                             className="flex items-center justify-between gap-3"
                           >
                             <div className="min-w-0">
@@ -892,7 +931,7 @@ export default function BookVisit({ onNextStep }) {
                             {step === 1 && (
                               <button
                                 type="button"
-                                onClick={() => toggleService(service.id)}
+                                onClick={() => toggleService(service.apiId)}
                                 className="p-1.5 text-[#9A9188] hover:text-[#232028]"
                               >
                                 <FiX className="w-3.5 h-3.5" />
@@ -913,14 +952,16 @@ export default function BookVisit({ onNextStep }) {
                     </>
                   ) : (
                     <p className="mt-4 text-xs text-[#9A9188]">
-                      Choose at least one service to continue.
+                      {catalogLoading
+                        ? "Loading services..."
+                        : "Choose at least one service from the server catalog."}
                     </p>
                   )}
 
                   {step === 1 && (
                     <button
                       type="button"
-                      disabled={selectedServices.length === 0}
+                      disabled={selectedServices.length === 0 || catalogLoading}
                       onClick={() => setStep(2)}
                       className="mt-6 w-full inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#232028] px-4 py-3 text-xs font-medium text-white hover:bg-[#35313C] disabled:opacity-50"
                     >
