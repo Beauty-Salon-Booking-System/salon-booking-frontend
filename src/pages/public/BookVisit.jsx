@@ -179,6 +179,11 @@ function StylistTimeStepInline({
               <p className={`text-xs ${slotsError ? "text-rose-700" : "text-[#8C837A]"}`}>
                 {slotsError || "No available times for this service, specialist, and date."}
               </p>
+              {slotsError?.includes("Stylist does not offer the selected service") && (
+                <p className="mt-1 text-xs text-[#8C837A]">
+                  Choose another specialist to check who can perform this service.
+                </p>
+              )}
               {slotsError && <button type="button" onClick={onRetrySlots} className="mt-2 text-xs font-medium text-[#232028] underline">Retry availability</button>}
             </div>
           )}
@@ -569,11 +574,14 @@ export default function BookVisit({ onNextStep }) {
               );
               return exists ? prev : first;
             });
+          } else {
+            setSelectedTime("");
           }
         })
         .catch((error) => {
           if (active) {
             setSlots([]);
+            setSelectedTime("");
             setSlotsError(error?.message || "Could not load availability. Please retry.");
           }
         })
@@ -607,6 +615,9 @@ export default function BookVisit({ onNextStep }) {
   const toggleService = (apiId) => {
     if (!apiId) return;
     setSubmitError("");
+    setSelectedTime("");
+    setSlots([]);
+    setSlotsError("");
     setSelectedServiceIds((prev) =>
       prev.length === 1 && Number(prev[0]) === Number(apiId) ? [] : [Number(apiId)]
     );
@@ -813,6 +824,8 @@ export default function BookVisit({ onNextStep }) {
                 selectedServices.length === 0 ||
                 !selectedDate ||
                 !selectedTime ||
+                slotsLoading ||
+                !slots.some((slot) => formatTime(slot?.start_time ?? slot?.time ?? slot) === selectedTime) ||
                 isConfirmed
               }
               onClick={() => setStep(3)}
@@ -982,9 +995,19 @@ export default function BookVisit({ onNextStep }) {
                     stylists={stylistsList}
                     loadingCatalog={catalogLoading}
                     selectedStylistId={selectedStylistId}
-                    onSelectStylist={setSelectedStylistId}
+                    onSelectStylist={(id) => {
+                      setSelectedStylistId(id);
+                      setSelectedTime("");
+                      setSlots([]);
+                      setSlotsError("");
+                    }}
                     selectedDate={selectedDate}
-                    onSelectDate={setSelectedDate}
+                    onSelectDate={(date) => {
+                      setSelectedDate(date);
+                      setSelectedTime("");
+                      setSlots([]);
+                      setSlotsError("");
+                    }}
                     selectedTime={selectedTime}
                     onSelectTime={setSelectedTime}
                     slots={slots}
